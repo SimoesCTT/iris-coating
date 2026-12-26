@@ -27,7 +27,7 @@ contact: amexsimoes@gmail.com
 website: https://simoesctt.github.io/iris-coating/
 source-code: https://github.com/SimoesCTT/iris-coating
 issues: https://github.com/SimoesCTT/iris-coating/issues
-license: LicenseRef-Source-Available-1.0
+license: Proprietary
 icon: snap/gui/icon.png
 apps:
   iris-coating:
