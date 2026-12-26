@@ -1,0 +1,12 @@
+[package]
+name="iris"
+version="1.0.0"
+edition="2021"
+description="Iris - thin-film optical coating designer (Rust CLI + GUI + Android). Transfer-matrix spectra, refinement, Monte Carlo yield, fully offline."
+license="LicenseRef-Source-Available-1.0"
+[dependencies]
+iris-core={path="core"}
+[profile.release]
+opt-level=3
+lto=true
+strip=true

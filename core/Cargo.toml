@@ -1,0 +1,18 @@
+[package]
+name="iris-core"
+version="1.0.0"
+edition="2021"
+description="Iris thin-film coating engine: transfer-matrix method, dispersive materials, Nelder-Mead refinement, Monte Carlo yield. Std only."
+license="LicenseRef-Source-Available-1.0"
+[lib]
+name="iris_core"
+crate-type=["cdylib","rlib"]
+[features]
+default=[]
+jni=["dep:jni"]
+[dependencies]
+jni={version="0.21",optional=true}
+[profile.release]
+opt-level=3
+lto=true
+strip=true
