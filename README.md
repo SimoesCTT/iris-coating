@@ -9,7 +9,7 @@ with a Rust engine (std only, zero dependencies), a desktop GUI, an
 Android app and a CLI, all sharing the same core.
 
 **US$29 download** (desktop GUI + Android APK + Linux CLI in one ZIP,
-available immediately after payment): PAYHIP_URL_PLACEHOLDER
+available immediately after payment): https://payhip.com/b/zwnBH
 No refunds. Support amexsimoes@gmail.com
 
 ## What it does
