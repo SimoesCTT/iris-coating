@@ -39,7 +39,11 @@ apps:
     command: bin/iris
     plugs: [home]
 parts:
+  rust-deps:
+    plugin: nil
+    build-snaps: [rustup]
   iris-coating:
+    after: [rust-deps]
     plugin: rust
     rust-channel: stable
     source: .
