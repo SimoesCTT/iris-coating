@@ -34,18 +34,12 @@ apps:
     command: bin/iris-gui
     desktop: snap/gui/iris-coating.desktop
     plugs: [desktop, desktop-legacy, x11, wayland, opengl, home, network, audio-playback]
-    extensions: [gnome]
   cli:
     command: bin/iris
     plugs: [home]
 parts:
-  rust-deps:
-    plugin: nil
-    build-snaps: [rustup]
-    override-build: |
-      rustup default stable
   iris-coating:
-    after: [rust-deps]
+    rust-channel: stable
     plugin: rust
     source: .
     build-packages: [libxkbcommon-dev, libxkbcommon-x11-dev, libwayland-dev, libx11-dev, libgl1-mesa-dev, libxcb1-dev, pkg-config]
