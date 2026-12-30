@@ -1,6 +1,6 @@
 name: iris-coating
 base: core24
-version: '3.1.1'
+version: '3.1.2'
 summary: Thin-film optical coating designer (AR, mirrors, dichroics)
 description: |
   Iris designs optical thin-film coatings offline: antireflection coatings,
@@ -31,7 +31,7 @@ license: Proprietary
 icon: snap/gui/icon.png
 apps:
   iris-coating:
-    command: bin/iris-gui
+    command: bin/iris-gui-launch
     desktop: snap/gui/iris-coating.desktop
     plugs: [desktop, desktop-legacy, x11, wayland, opengl, home, network, audio-playback]
     # eframe/glutin dlopens libEGL/libGL and Mesa then searches its
@@ -63,3 +63,4 @@ parts:
       mkdir -p "$CRAFT_PART_INSTALL/bin"
       install -m755 target/release/iris "$CRAFT_PART_INSTALL/bin/iris"
       install -m755 gui/target/release/iris-gui "$CRAFT_PART_INSTALL/bin/iris-gui"
+      install -m755 snap/local/iris-gui-launch.sh "$CRAFT_PART_INSTALL/bin/iris-gui-launch"
