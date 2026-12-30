@@ -16,15 +16,19 @@ No refunds. Support amexsimoes@gmail.com
 - 15 designs: needle-designed broadband AR, Bragg/apodized/laser-line
   mirrors, dichroic, notch, true 50/50 beamsplitter, Ag/Al/Au mirrors,
   ITO, hot mirror, triple-band seed, bare BK7 reference
-- 19 dispersive materials: Sellmeier BK7/fused silica/SiO2/MgF2/
-  Al2O3/CaF2, TiO2 fit, Ta2O5/Nb2O5/HfO2/ZrO2/ZnS/ITO film fits,
-  tabulated n,k for Ag/Al/Au/Cr/Si
+- 69-material catalogue (28 substrates): glasses incl. SF10/SF11/BaK4/
+  D263/soda-lime/ULE/Zerodur, fluorides, oxides, nitrides, semiconductors,
+  metals, transparent conductors, polymers, liquids. Original Cauchy
+  n_d/Abbe-anchored models + tabulated n,k; model class stated per entry
 - R / T / A spectra at any angle, s and p separately; ellipsometry
   Psi/Delta, phase + group delay, reflected chromaticity,
   wavelength x angle maps, layer sensitivities, both-faces
   incoherent-substrate part model
-- Target-spectrum merit, multi-start Nelder-Mead, differential
-  evolution, needle synthesis from a bare substrate, design cleaner
+- Target/operand merit editor (GUI), seven optimizers: Nelder-Mead,
+  analytic-Jacobian DLS, differential evolution, simulated annealing,
+  basin hopping, BFGS, conjugate gradient; needle synthesis, cleaner
+- Roughness/inhomogeneity model, deposition-monitoring simulation
+- Import Iris/JSON/CSV/generic layer listings/Zemax/AGF; AGF export
 - Monte Carlo manufacturing yield (thickness-error sigma, spec factor)
 - CSV / Iris-text / JSON / Zemax-table export; editable GUI layers
 - Fully offline. Android app has no internet permission.
@@ -38,7 +42,7 @@ No refunds. Support amexsimoes@gmail.com
 - Silver mirror R = 94.8%, A = 5.1% at 550 nm
 - Needle synthesis from bare BK7: RMS merit 4.25% -> 0.219%
 - Energy conserved R+T = 100% for lossless stacks (tested)
-- 16/16 Rust engine tests pass. See BENCHMARKS.md for the honest
+- 26/26 Rust engine tests pass. See BENCHMARKS.md for the honest
   TFStudio comparison (where it is still ahead, where Iris wins)
 
 ## CLI
@@ -52,6 +56,10 @@ iris evolve 4 520 580 1 50
 iris ellips 2 550 70
 iris materials
 iris yield 1
+iris catalogue fluoride
+iris optimize 3 bfgs
+iris monitor 2 0.2 0.5 0.3
+iris import design.csv
 ```
 
 ## Honest limits

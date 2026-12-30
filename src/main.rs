@@ -119,7 +119,53 @@ fn main() {
                 rep.nominal_merit*100.0, rep.mean_merit*100.0, rep.p95_merit*100.0, rep.yield_frac*100.0, num(3,1.0));
             for (i,d) in &rep.worst_layers { println!("  sensitive layer {} {} dMerit/nm {:.5}%", i+1, s.layers[*i].material.name(), d*100.0); }
         }
+        "catalogue" => {
+            let q = args.get(2).map(|x| x.as_str()).unwrap_or("");
+            println!("material,category,n_d,abbe,substrate,model");
+            for i in search_catalogue(q) {
+                println!("{},{:?},{:.4},{:.1},{},{}", i.material.name(), i.category, i.n_d, i.abbe, i.substrate, i.model);
+            }
+        }
+        "substrates" => { for i in substrate_catalogue() { println!("{} n_d={:.4} Vd={:.1}", i.material.name(), i.n_d, i.abbe); } }
+        "agf" => print!("{}", export_agf()),
+        "optimize" => { // iris optimize preset method
+            let (name, s) = preset(num(2,0.0) as usize, 550.0);
+            let tg = Target::band(420.0,680.0,41,true,0.0);
+            let method = match args.get(3).map(|x| x.as_str()).unwrap_or("dls") {
+                "nm" => Optimizer::NelderMead, "de" => Optimizer::DifferentialEvolution,
+                "sa" => Optimizer::SimulatedAnnealing, "bh" => Optimizer::BasinHopping,
+                "bfgs" => Optimizer::Bfgs, "cg" => Optimizer::ConjugateGradient,
+                _ => Optimizer::DlsAnalytic };
+            let t0 = std::time::Instant::now();
+            let (out,b,a) = optimize_target(&s,&tg,method);
+            println!("{name} via {}\nTarget RMS {:.4}% -> {:.4}% in {:?}\n{}", optimizer_name(method), b*100.0,a*100.0,t0.elapsed(),stack_table(&out));
+        }
+        "rough" => { // iris rough preset sigma_nm inhom_pct
+            let (name,s)=preset(num(2,1.0) as usize,550.0);
+            let m=ProcessModel{roughness_nm:num(3,2.0),inhomogeneity_pct:num(4,1.0)};
+            for w in [400.0,550.0,700.0] { let v=rt_process(&s,w,0.0,m);
+                println!("{name} {w:.0}nm rough: R={:.3}% T={:.3}% A+scatter={:.3}%",v.r*100.0,v.t*100.0,v.a*100.0); }
+        }
+        "monitor" => { // iris monitor preset drift_pct tooling_pct noise_pct
+            let (name,s)=preset(num(2,2.0) as usize,550.0);
+            let tg=Target::band(500.0,600.0,21,true,1.0);
+            let rep=deposition_monitor(&s,&tg,550.0,num(3,0.2),num(4,0.5),num(5,0.3),42);
+            println!("{name} deposition monitor @550nm");
+            for p in &rep.points { println!("layer {} {} target {:.1} deposited {:.1} signalR {:.2}%{}",p.layer+1,p.material.name(),p.target_nm,p.deposited_nm,p.signal_r*100.0,if p.turning_point {" TURNING"} else {""}); }
+            println!("design merit {:.4}% -> as-deposited {:.4}%  max error {:.2}nm",rep.design_merit*100.0,rep.final_merit*100.0,rep.max_thickness_error_nm);
+        }
+        "import" => { // iris import file
+            let path=args.get(2).map(|x| x.as_str()).unwrap_or("");
+            match std::fs::read_to_string(path) {
+                Ok(text)=>match import_any(&text){Some(s)=>{println!("{}",stack_table(&s));print!("{}",export_design(&s));}
+                    None=>println!("could not parse {path} as a coating design")},
+                Err(e)=>println!("cannot read {path}: {e}"), }
+        }
         "version" => println!("{}", version()),
-        _ => println!("Iris 2.1 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\n  iris dls [preset] [from] [to] [want_r] [value_pct]   iris fit [preset] measured.csv\n  iris tolerance [preset] [sigma_pct] [spec_pct]\nDesktop GUI and Android app included. US$29, no refunds. Support amexsimoes@gmail.com"),
+        _ => println!("Iris 3.0 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\n  iris dls [preset] [from] [to] [want_r] [value_pct]   iris fit [preset] measured.csv\n  iris tolerance [preset] [sigma_pct] [spec_pct]
+  iris catalogue [query] | substrates | agf
+  iris optimize [preset] [dls|nm|de|sa|bh|bfgs|cg]
+  iris rough [preset] [sigma_nm] [inhom_pct]   iris monitor [preset] [drift%] [tooling%] [noise%]
+  iris import [file]\nDesktop GUI and Android app included. US$29, no refunds. Support amexsimoes@gmail.com"),
     }
 }

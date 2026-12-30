@@ -1,6 +1,6 @@
 [package]
 name="iris-gui"
-version="2.1.0"
+version="3.0.0"
 edition="2021"
 description="Iris desktop GUI - thin-film optical coating designer (egui, Rust core)."
 license="LicenseRef-Source-Available-1.0"

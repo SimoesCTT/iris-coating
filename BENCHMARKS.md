@@ -1,4 +1,4 @@
-# Iris 2.0 vs TFStudio — honest comparison
+# Iris 3.0 vs TFStudio — honest comparison
 
 Clean-room: TFStudio features assessed from its public README/HN post
 only; no TFStudio code read or copied. Iris is an original Rust
@@ -66,3 +66,40 @@ implementation of standard published thin-film methods.
   mean 0.233%, p95 0.243%, yield 100% vs 0.5% spec (500 runs).
 - Tests 16 -> 20/20. TFStudio still ahead: analytic Jacobians, nine
   optimizers, catalogs, deposition monitoring, roughness, imports.
+
+## Iris 3.0 increment (one large catalogue + gaps increment)
+- Material catalogue 19 -> 69, substrates 28. Licence-clean by
+  construction: no third-party dataset copied; transparent entries are
+  original Cauchy models anchored to nominal published n_d/Abbe
+  constants, metals/semiconductors coarse original anchor tables.
+  Model class stated per entry. TFStudio/refractiveindex.info still
+  far deeper (thousands of measured datasets); Iris catalogue is
+  breadth for design, not measured-data depth.
+- Analytic Jacobian DLS: exact dR/dd, dT/dd through the characteristic
+  matrix, validated against central differences in tests. Seven
+  optimizers: NM, analytic DLS, DE, simulated annealing, basin
+  hopping, BFGS, Polak-Ribiere CG (BFGS/CG use analytic gradients).
+- Hard case (dichroic seed -> R=0, 420-680 nm, RMS from 89.93%):
+  BFGS 0.30% in 1.40 s, CG 2.56% in 1.32 s, basin hopping 6.24% in
+  0.84 s, NM 9.16% in 0.81 s, analytic DLS 12.67%-class in 0.04 s
+  (fast, local). 2.1 numeric DLS+NM was 12.67% in ~1.1 s.
+- Roughness/inhomogeneity: graded EMA interfaces + scalar-scattering
+  TIS loss + index-gradient layers. BBAR sigma=3 nm, 2% inhomogeneity:
+  R 0.268% at 550 nm, scatter/absorption 0.47%.
+- Deposition monitoring simulation: chamber-order growth, monitor
+  signal, turning points, drift/tooling/noise errors. Bragg example
+  0.2%/layer drift + 0.5% tooling + 0.3% noise: merit 0.72% -> 2.32%.
+- Import: Iris text/JSON, CSV/TSV layer tables, generic
+  TFCalc/Macleod/OptiLayer-style layer listings, Zemax table, AGF
+  glass entries, CODE V-style LAYER lines (generic parsers, not
+  vendor-format certification). AGF-style catalogue export.
+- GUI merit editor: band R/T operands, Psi operand, weight, optimizer
+  picker, catalogue search.
+- Tests 20 -> 26/26.
+- Still trails TFStudio: measured material dataset depth, nine
+  optimizers vs seven, SQP/Newton, drawn targets/multi-environment
+  merit, CODE V native, scripting/MCP, docked workspace, deposition
+  monitoring depth (Iris is a simulator, not chamber control).
+- Beats/matches: Android+desktop+CLI offline (TFStudio no Android),
+  analytic-gradient BFGS hard-case result above, catalogue breadth
+  sufficient for common coating design, US$29 one-time.

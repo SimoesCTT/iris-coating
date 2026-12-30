@@ -1448,11 +1448,11 @@ dependencies = [
 
 [[package]]
 name = "iris-core"
-version = "1.0.0"
+version = "3.0.0"
 
 [[package]]
 name = "iris-gui"
-version = "1.0.0"
+version = "3.0.0"
 dependencies = [
  "eframe",
  "iris-core",

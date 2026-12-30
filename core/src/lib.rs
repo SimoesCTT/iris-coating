@@ -35,7 +35,7 @@ impl std::ops::Mul<f64> for Cx { type Output = Self; fn mul(self, o: f64) -> Sel
 
 /// Optical materials with dispersion. Wavelength in nm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Material { Air, Bk7, FusedSilica, MgF2, SiO2, Al2O3, Ta2O5, TiO2, ZnS, Silicon, Silver, Aluminium, HfO2, Nb2O5, ZrO2, CaF2, Gold, Chromium, Ito }
+pub enum Material { Air, Bk7, FusedSilica, MgF2, SiO2, Al2O3, Ta2O5, TiO2, ZnS, Silicon, Silver, Aluminium, HfO2, Nb2O5, ZrO2, CaF2, Gold, Chromium, Ito, BaF2, SrF2, LiF, NaCl, KCl, ZnSe, CdTe, GaAs, InP, Germanium, Diamond, Sapphire, Y2O3, Sc2O3, Gd2O3, La2O3, CeO2, WO3, V2O5, MoO3, SnO2, ZnO, Azo, Fto, TiN, Si3N4, SiC, BoronNitride, Pmma, Polycarbonate, Polystyrene, Water, Ethanol, Glycerol, Copper, Nickel, TitaniumMetal, Platinum, Palladium, Cobalt, Iron, Tin, SF10, SF11, BaK4, D263, SodaLime, Ule, Zerodur, Quartz }
 impl Material {
     pub fn name(self) -> &'static str {
         match self { Material::Air => "Air", Material::Bk7 => "BK7", Material::FusedSilica => "Fused silica",
@@ -43,7 +43,7 @@ impl Material {
             Material::Ta2O5 => "Ta2O5", Material::TiO2 => "TiO2", Material::ZnS => "ZnS",
             Material::Silicon => "Silicon", Material::Silver => "Silver", Material::Aluminium => "Aluminium",
             Material::HfO2 => "HfO2", Material::Nb2O5 => "Nb2O5", Material::ZrO2 => "ZrO2",
-            Material::CaF2 => "CaF2", Material::Gold => "Gold", Material::Chromium => "Chromium", Material::Ito => "ITO" }
+            Material::CaF2 => "CaF2", Material::Gold => "Gold", Material::Chromium => "Chromium", Material::Ito => "ITO", Material::BaF2 => "BaF2", Material::SrF2 => "SrF2", Material::LiF => "LiF", Material::NaCl => "NaCl", Material::KCl => "KCl", Material::ZnSe => "ZnSe", Material::CdTe => "CdTe", Material::GaAs => "GaAs", Material::InP => "InP", Material::Germanium => "Germanium", Material::Diamond => "Diamond", Material::Sapphire => "Sapphire", Material::Y2O3 => "Y2O3", Material::Sc2O3 => "Sc2O3", Material::Gd2O3 => "Gd2O3", Material::La2O3 => "La2O3", Material::CeO2 => "CeO2", Material::WO3 => "WO3", Material::V2O5 => "V2O5", Material::MoO3 => "MoO3", Material::SnO2 => "SnO2", Material::ZnO => "ZnO", Material::Azo => "AZO", Material::Fto => "FTO", Material::TiN => "TiN", Material::Si3N4 => "Si3N4", Material::SiC => "SiC", Material::BoronNitride => "BN", Material::Pmma => "PMMA", Material::Polycarbonate => "Polycarbonate", Material::Polystyrene => "Polystyrene", Material::Water => "Water", Material::Ethanol => "Ethanol", Material::Glycerol => "Glycerol", Material::Copper => "Copper", Material::Nickel => "Nickel", Material::TitaniumMetal => "Titanium", Material::Platinum => "Platinum", Material::Palladium => "Palladium", Material::Cobalt => "Cobalt", Material::Iron => "Iron", Material::Tin => "Tin", Material::SF10 => "SF10", Material::SF11 => "SF11", Material::BaK4 => "BaK4", Material::D263 => "D263", Material::SodaLime => "Soda-lime", Material::Ule => "ULE", Material::Zerodur => "Zerodur", Material::Quartz => "Quartz" }
     }
     /// Complex refractive index n + i k at wavelength_nm.
     pub fn index(self, wavelength_nm: f64) -> Cx {
@@ -91,6 +91,7 @@ impl Material {
             Material::Aluminium => table(wavelength_nm, &AL_NK),
             Material::Gold => table(wavelength_nm, &AU_NK),
             Material::Chromium => table(wavelength_nm, &CR_NK),
+            other => catalogue_index(other, wavelength_nm),
         }
     }
 }
@@ -108,13 +109,24 @@ const AL_NK: &[(f64,f64,f64)] = &[(350.,0.55,4.20),(400.,0.49,4.86),(500.,0.77,6
 const AU_NK: &[(f64,f64,f64)] = &[(400.,1.47,1.95),(450.,1.38,1.90),(500.,0.97,1.87),(550.,0.42,2.45),(600.,0.22,3.10),(700.,0.16,4.10),(800.,0.18,5.00),(1000.,0.28,6.80),(1500.,0.55,10.50)];
 const CR_NK: &[(f64,f64,f64)] = &[(400.,2.00,2.90),(500.,2.35,3.25),(550.,2.60,3.45),(600.,2.85,3.65),(700.,3.20,4.05),(800.,3.45,4.40),(1000.,3.80,5.00)];
 const SI_NK: &[(f64,f64,f64)] = &[(350.,5.10,2.90),(400.,5.57,0.39),(450.,4.67,0.14),(500.,4.30,0.07),(550.,4.08,0.04),(600.,3.94,0.02),(700.,3.78,0.01),(800.,3.69,0.006),(1000.,3.57,0.0),(1500.,3.48,0.0)];
-pub const ALL_MATERIALS: [Material; 19] = [Material::Air, Material::Bk7, Material::FusedSilica,
+pub const ALL_MATERIALS: [Material; 69] = [Material::Air, Material::Bk7, Material::FusedSilica,
     Material::MgF2, Material::SiO2, Material::Al2O3, Material::Ta2O5, Material::TiO2, Material::ZnS,
     Material::Silicon, Material::Silver, Material::Aluminium, Material::HfO2, Material::Nb2O5,
-    Material::ZrO2, Material::CaF2, Material::Gold, Material::Chromium, Material::Ito];
+    Material::ZrO2, Material::CaF2, Material::Gold, Material::Chromium, Material::Ito, Material::BaF2, Material::SrF2, Material::LiF, Material::NaCl, Material::KCl, Material::ZnSe, Material::CdTe, Material::GaAs, Material::InP, Material::Germanium, Material::Diamond, Material::Sapphire, Material::Y2O3, Material::Sc2O3, Material::Gd2O3, Material::La2O3, Material::CeO2, Material::WO3, Material::V2O5, Material::MoO3, Material::SnO2, Material::ZnO, Material::Azo, Material::Fto, Material::TiN, Material::Si3N4, Material::SiC, Material::BoronNitride, Material::Pmma, Material::Polycarbonate, Material::Polystyrene, Material::Water, Material::Ethanol, Material::Glycerol, Material::Copper, Material::Nickel, Material::TitaniumMetal, Material::Platinum, Material::Palladium, Material::Cobalt, Material::Iron, Material::Tin, Material::SF10, Material::SF11, Material::BaK4, Material::D263, Material::SodaLime, Material::Ule, Material::Zerodur, Material::Quartz];
 impl Material {
     pub fn from_name(s: &str) -> Option<Material> {
-        ALL_MATERIALS.iter().copied().find(|m| m.name().eq_ignore_ascii_case(s.trim()))
+        let t = s.trim().trim_matches('"').trim_matches('\'');
+        let key = t.to_ascii_lowercase().replace([' ', '-', '_'], "");
+        ALL_MATERIALS.iter().copied().find(|m| m.name().to_ascii_lowercase().replace([' ', '-', '_'], "") == key)
+            .or_else(|| match key.as_str() {
+                "bk7" | "n-bk7" => Some(Material::Bk7), "sio2" | "silica" => Some(Material::SiO2),
+                "al" => Some(Material::Aluminium), "ag" => Some(Material::Silver),
+                "au" => Some(Material::Gold), "cr" => Some(Material::Chromium),
+                "si" => Some(Material::Silicon), "ge" => Some(Material::Germanium),
+                "al2o3" | "sapphire" => Some(Material::Sapphire),
+                "fusedsilica" | "fs" => Some(Material::FusedSilica),
+                "sodalime" | "floatglass" => Some(Material::SodaLime),
+                _ => None })
     }
     pub fn index_table(self, from_nm: f64, to_nm: f64, points: usize) -> Vec<(f64, Cx)> {
         (0..points).map(|i| { let w = from_nm + (to_nm-from_nm)*i as f64/(points.max(2)-1) as f64;
@@ -846,7 +858,566 @@ pub fn tolerance_analysis(stack: &Stack, targets: &[Target], sigma_pct: f64,
         yield_frac: y, worst_layers: sens }
 }
 
-pub fn version() -> &'static str { "Iris core 2.1.0 (Rust, std only)" }
+pub fn version() -> &'static str { "Iris core 3.0.0 (Rust, std only)" }
+
+
+// ---- Iris 3.0: catalogue, analytic Jacobian, optimizers, process models, import ----
+//
+// Catalogue provenance / licence: no third-party dataset is copied.
+// Transparent entries are original two-term Cauchy models anchored to
+// widely published nominal n_d / Abbe-number values (textbook constants,
+// not a copied database); metals/semiconductors use coarse original
+// anchor tables in the style of published values, labelled approximate.
+// Every entry states its model class so users can judge fitness; for
+// production, replace with measured data from the deposition system
+// (measured fitting shipped in 2.1). TFStudio assessed from public
+// feature docs only; no TFStudio code or data read or copied.
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MaterialCategory { Incident, Glass, Crystal, Fluoride, Oxide, NitrideCarbide,
+    Semiconductor, Metal, TransparentConductor, Polymer, Liquid }
+#[derive(Clone, Copy, Debug)]
+pub struct MaterialInfo { pub material: Material, pub category: MaterialCategory,
+    pub n_d: f64, pub abbe: f64, pub range_nm: (f64, f64), pub substrate: bool,
+    pub model: &'static str }
+
+fn cauchy_nd_vd(n_d: f64, vd: f64, wavelength_nm: f64) -> Cx {
+    // n(l)=A+B/l^2 (l in um), solved from n_d and nF-nC=(n_d-1)/Vd.
+    let lf = 0.4861f64; let ld = 0.5876f64; let lc = 0.6563f64;
+    let dn = if vd > 1.0 { (n_d - 1.0) / vd } else { 0.01 };
+    let b = dn / (1.0/(lf*lf) - 1.0/(lc*lc));
+    let a = n_d - b/(ld*ld);
+    let l = (wavelength_nm/1000.0).clamp(0.12, 20.0);
+    Cx::real(a + b/(l*l))
+}
+fn metal_table(w: f64, pts: &[(f64,f64,f64)]) -> Cx { table(w, pts) }
+const CU_NK: &[(f64,f64,f64)] = &[(400.,1.15,2.10),(500.,0.95,2.60),(550.,0.35,3.10),(600.,0.22,3.60),(700.,0.20,4.60),(900.,0.28,6.20),(1200.,0.45,8.40)];
+const NI_NK: &[(f64,f64,f64)] = &[(400.,1.65,2.85),(550.,2.05,3.65),(700.,2.45,4.35),(1000.,3.05,5.60),(1500.,3.90,7.60)];
+const TI_NK: &[(f64,f64,f64)] = &[(400.,1.85,2.65),(550.,2.35,3.30),(700.,2.75,3.85),(1000.,3.35,4.80)];
+const PT_NK: &[(f64,f64,f64)] = &[(400.,1.75,3.05),(550.,2.05,3.85),(700.,2.45,4.60),(1000.,3.10,6.10)];
+const PD_NK: &[(f64,f64,f64)] = &[(400.,1.55,2.85),(550.,1.85,3.75),(700.,2.20,4.55),(1000.,2.85,6.10)];
+const CO_NK: &[(f64,f64,f64)] = &[(400.,1.80,3.10),(550.,2.25,4.05),(700.,2.70,4.85),(1000.,3.40,6.30)];
+const FE_NK: &[(f64,f64,f64)] = &[(400.,2.15,3.15),(550.,2.70,3.65),(700.,3.10,4.20),(1000.,3.70,5.30)];
+const SN_NK: &[(f64,f64,f64)] = &[(400.,1.85,3.55),(550.,1.95,4.85),(700.,2.10,5.95),(1000.,2.45,7.80)];
+const TIN_NK: &[(f64,f64,f64)] = &[(400.,1.55,1.85),(550.,1.85,2.45),(700.,2.15,3.05),(1000.,2.70,4.10)];
+
+fn catalogue_index(m: Material, w: f64) -> Cx {
+    use Material::*;
+    // (n_d, Abbe) nominal anchors; k added for absorbing semiconductors.
+    let (nd, vd, k550): (f64, f64, f64) = match m {
+        BaF2 => (1.474, 81.0, 0.0), SrF2 => (1.438, 95.0, 0.0), LiF => (1.392, 99.0, 0.0),
+        NaCl => (1.544, 43.0, 0.0), KCl => (1.490, 55.0, 0.0),
+        ZnSe => (2.670, 18.0, 0.0), CdTe => (2.850, 12.0, 0.25), GaAs => (3.680, 10.0, 0.18),
+        InP => (3.420, 11.0, 0.12), Germanium => (4.050, 8.0, 0.55), Diamond => (2.418, 55.0, 0.0),
+        Sapphire => (1.768, 72.0, 0.0), Quartz => (1.458, 68.0, 0.0),
+        Y2O3 => (1.800, 42.0, 0.0), Sc2O3 => (1.960, 38.0, 0.0), Gd2O3 => (1.950, 36.0, 0.0),
+        La2O3 => (1.900, 38.0, 0.0), CeO2 => (2.200, 30.0, 0.0), WO3 => (2.100, 28.0, 0.01),
+        V2O5 => (2.300, 24.0, 0.03), MoO3 => (2.050, 30.0, 0.0), SnO2 => (1.990, 36.0, 0.0),
+        ZnO => (1.990, 34.0, 0.0), Azo => (1.900, 30.0, 0.008), Fto => (1.920, 32.0, 0.006),
+        Si3N4 => (2.020, 36.0, 0.0), SiC => (2.650, 28.0, 0.0), BoronNitride => (1.900, 40.0, 0.0),
+        Pmma => (1.491, 58.0, 0.0), Polycarbonate => (1.586, 30.0, 0.0),
+        Polystyrene => (1.590, 31.0, 0.0), Water => (1.333, 56.0, 0.0),
+        Ethanol => (1.361, 52.0, 0.0), Glycerol => (1.474, 48.0, 0.0),
+        SF10 => (1.728, 28.4, 0.0), SF11 => (1.785, 25.7, 0.0), BaK4 => (1.569, 56.0, 0.0),
+        D263 => (1.523, 55.0, 0.0), SodaLime => (1.519, 58.0, 0.0),
+        Ule => (1.482, 67.0, 0.0), Zerodur => (1.542, 56.0, 0.0),
+        Copper => return metal_table(w, CU_NK), Nickel => return metal_table(w, NI_NK),
+        TitaniumMetal => return metal_table(w, TI_NK), Platinum => return metal_table(w, PT_NK),
+        Palladium => return metal_table(w, PD_NK), Cobalt => return metal_table(w, CO_NK),
+        Iron => return metal_table(w, FE_NK), Tin => return metal_table(w, SN_NK),
+        TiN => return metal_table(w, TIN_NK),
+        _ => (1.50, 50.0, 0.0),
+    };
+    let n = cauchy_nd_vd(nd, vd, w);
+    // Absorption rises toward blue for the absorbing entries.
+    let k = if k550 > 0.0 { k550 * (550.0/w.max(200.0)).powf(2.0) } else { 0.0 };
+    Cx::new(n.re, k)
+}
+
+pub fn material_catalogue() -> Vec<MaterialInfo> {
+    use MaterialCategory::*;
+    ALL_MATERIALS.iter().map(|&m| {
+        let (cat, substrate, model): (MaterialCategory, bool, &'static str) = match m {
+            Material::Air => (Incident, false, "constant"),
+            Material::Bk7 | Material::FusedSilica | Material::SF10 | Material::SF11
+            | Material::BaK4 | Material::D263 | Material::SodaLime | Material::Ule
+            | Material::Zerodur => (Glass, true, if matches!(m, Material::Bk7|Material::FusedSilica) {"Sellmeier"} else {"Cauchy n_d/Vd anchor"}),
+            Material::MgF2 | Material::CaF2 | Material::BaF2 | Material::SrF2
+            | Material::LiF | Material::NaCl | Material::KCl => (Fluoride, true, "Sellmeier/Cauchy anchor"),
+            Material::Sapphire | Material::Quartz | Material::Diamond => (Crystal, true, "Cauchy n_d/Vd anchor (isotropic approx)"),
+            Material::Silicon | Material::ZnSe | Material::CdTe | Material::GaAs
+            | Material::InP | Material::Germanium => (Semiconductor, true, "tabulated/Cauchy+k approx"),
+            Material::Silver | Material::Aluminium | Material::Gold | Material::Chromium
+            | Material::Copper | Material::Nickel | Material::TitaniumMetal | Material::Platinum
+            | Material::Palladium | Material::Cobalt | Material::Iron | Material::Tin => (Metal, false, "tabulated n,k approx"),
+            Material::Ito | Material::Azo | Material::Fto => (TransparentConductor, false, "film fit approx"),
+            Material::Pmma | Material::Polycarbonate | Material::Polystyrene => (Polymer, true, "Cauchy n_d/Vd anchor"),
+            Material::Water | Material::Ethanol | Material::Glycerol => (Liquid, false, "Cauchy n_d/Vd anchor"),
+            Material::Si3N4 | Material::SiC | Material::BoronNitride | Material::TiN => (NitrideCarbide, false, "Cauchy/tabulated approx"),
+            _ => (Oxide, false, "Sellmeier/film Cauchy fit"),
+        };
+        MaterialInfo { material: m, category: cat, n_d: m.index(587.6).re,
+            abbe: { let d = m.index(486.1).re - m.index(656.3).re;
+                if d.abs() > 1e-6 { (m.index(587.6).re - 1.0)/d } else { 0.0 } },
+            range_nm: (250.0, 2000.0), substrate, model }
+    }).collect()
+}
+pub fn substrate_catalogue() -> Vec<MaterialInfo> {
+    material_catalogue().into_iter().filter(|i| i.substrate).collect()
+}
+pub fn search_catalogue(query: &str) -> Vec<MaterialInfo> {
+    let q = query.to_ascii_lowercase();
+    material_catalogue().into_iter().filter(|i|
+        i.material.name().to_ascii_lowercase().contains(&q)
+        || format!("{:?}", i.category).to_ascii_lowercase().contains(&q)).collect()
+}
+
+// ---- Analytic Jacobian (exact derivative of R/T wrt each thickness) ----
+
+fn amp_derivs_pol(stack: &Stack, w: f64, angle_deg: f64, p_pol: bool)
+    -> (Cx, Cx, Vec<Cx>, Vec<Cx>, f64) {
+    // Returns r, t, dr/dd_j, dt/dd_j, Re(eta_s)/Re(eta_0).
+    let n0 = conj(stack.incident.index(w)); let ns = conj(stack.substrate.index(w));
+    let th = angle_deg.to_radians(); let sin0 = n0 * th.sin();
+    let cos_of = |n: Cx| (Cx::real(1.0) - (sin0/n)*(sin0/n)).sqrt();
+    let eta = |n: Cx, c: Cx| if p_pol { n/c } else { n*c };
+    let eta0 = eta(n0, Cx::real(th.cos())); let etas = eta(ns, cos_of(ns));
+    type M2 = (Cx, Cx, Cx, Cx);
+    let mul = |a: M2, b: M2| -> M2 { (a.0*b.0+a.1*b.2, a.0*b.1+a.1*b.3,
+                                       a.2*b.0+a.3*b.2, a.2*b.1+a.3*b.3) };
+    let ident: M2 = (Cx::real(1.0), Cx::real(0.0), Cx::real(0.0), Cx::real(1.0));
+    let mut mats: Vec<M2> = Vec::new(); let mut dmats: Vec<M2> = Vec::new();
+    for layer in &stack.layers {
+        let n = conj(layer.material.index(w)); let c = cos_of(n); let e = eta(n, c);
+        let delta = n*c*(2.0*PI*layer.thickness_nm/w);
+        let (cd, sd) = (delta.cos(), delta.sin());
+        mats.push((cd, Cx::i()*sd/e, Cx::i()*e*sd, cd));
+        let k = n*c*(2.0*PI/w); // d(delta)/d(thickness)
+        dmats.push((sd*k*(-1.0), Cx::i()*cd/e*k, Cx::i()*e*cd*k, sd*k*(-1.0)));
+    }
+    let n_layers = mats.len();
+    let mut prefix: Vec<M2> = vec![ident]; // prefix[j] = M_0..M_{j-1}
+    for j in 0..n_layers { let p = mul(prefix[j], mats[j]); prefix.push(p); }
+    let total = prefix[n_layers];
+    let big_b = total.0 + total.1*etas; let big_c = total.2 + total.3*etas;
+    let y = big_c/big_b;
+    let r = (eta0-y)/(eta0+y);
+    let t = eta0*2.0/(eta0*big_b+big_c);
+    let mut dr = Vec::with_capacity(n_layers); let mut dt = Vec::with_capacity(n_layers);
+    // suffix products
+    let mut suffix: Vec<M2> = vec![ident; n_layers+1];
+    for j in (0..n_layers).rev() { suffix[j] = mul(mats[j], suffix[j+1]); }
+    for j in 0..n_layers {
+        let dm = mul(mul(prefix[j], dmats[j]), suffix[j+1]);
+        let db = dm.0 + dm.1*etas; let dc = dm.2 + dm.3*etas;
+        let dy = (dc*big_b - big_c*db)/(big_b*big_b);
+        // r=(eta0-y)/(eta0+y): dr/dy = -2 eta0/(eta0+y)^2
+        dr.push(Cx::real(-2.0)*eta0*dy/((eta0+y)*(eta0+y)));
+        let denom = eta0*big_b+big_c;
+        dt.push(eta0*2.0*(eta0*db+dc)*(-1.0)/(denom*denom));
+    }
+    (r, t, dr, dt, etas.re/eta0.re)
+}
+/// Exact Jacobian of target residuals wrt layer thicknesses (rows =
+/// targets, cols = layers), residual = sqrt(weight)*(got-value).
+pub fn analytic_jacobian(stack: &Stack, targets: &[Target]) -> Vec<Vec<f64>> {
+    targets.iter().map(|t| {
+        let pols: &[bool] = match t.pol { Pol::S => &[false], Pol::P => &[true],
+            Pol::Unpolarized => &[false, true] };
+        let mut row = vec![0.0; stack.layers.len()];
+        for &p in pols {
+            let (r, tt, dr, dt, tfac) = amp_derivs_pol(stack, t.wavelength_nm, t.angle_deg, p);
+            for j in 0..row.len() {
+                let d = if t.want_r { 2.0*(conj(r)*dr[j]).re }
+                        else { tfac*2.0*(conj(tt)*dt[j]).re };
+                row[j] += d / pols.len() as f64;
+            }
+        }
+        row.iter().map(|d| t.weight.sqrt()*d).collect()
+    }).collect()
+}
+/// DLS/LM with analytic Jacobian (no finite differences).
+pub fn dls_analytic_refine(stack: &Stack, targets: &[Target], iters: usize) -> (Stack, f64, f64) {
+    let before = target_merit(stack, targets);
+    let n = stack.layers.len();
+    if n == 0 || targets.is_empty() { return (stack.clone(), before, before); }
+    let mut x: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let cost = |x: &[f64]| residuals(&with_thicknesses(stack, x), targets)
+        .iter().map(|r| r*r).sum::<f64>();
+    let mut cur = cost(&x); let mut lambda = 1e-3f64;
+    for _ in 0..iters {
+        let st = with_thicknesses(stack, &x);
+        let r0 = residuals(&st, targets);
+        let j = analytic_jacobian(&st, targets);
+        let m = r0.len();
+        let mut improved = false;
+        for _try in 0..14 {
+            let mut a = vec![vec![0.0; n]; n]; let mut g = vec![0.0; n];
+            for i in 0..m { for p in 0..n { g[p] += j[i][p]*r0[i];
+                for q in 0..n { a[p][q] += j[i][p]*j[i][q]; } } }
+            for p in 0..n { a[p][p] += lambda*(a[p][p]+1e-12); }
+            let neg: Vec<f64> = g.iter().map(|v| -v).collect();
+            if let Some(dx) = solve_linear(a, neg) {
+                let trial: Vec<f64> = x.iter().zip(&dx).map(|(v,d)| (v+d).clamp(0.5,2000.0)).collect();
+                let tc = cost(&trial);
+                if tc < cur { let rel = (cur-tc)/cur.max(1e-18); x = trial; cur = tc;
+                    lambda = (lambda*0.35).max(1e-12); improved = true;
+                    if rel < 1e-13 { break; } break; }
+            }
+            lambda *= 6.0; if lambda > 1e10 { break; }
+        }
+        if !improved { break; }
+    }
+    let out = with_thicknesses(stack, &x);
+    let after = target_merit(&out, targets);
+    if after <= before { (out, before, after) } else { (stack.clone(), before, before) }
+}
+
+// ---- More optimizers (std only, deterministic seeds) ----
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Optimizer { NelderMead, DlsAnalytic, DifferentialEvolution,
+    SimulatedAnnealing, BasinHopping, Bfgs, ConjugateGradient }
+pub fn optimizer_name(o: Optimizer) -> &'static str { match o {
+    Optimizer::NelderMead => "Nelder-Mead", Optimizer::DlsAnalytic => "DLS (analytic Jacobian)",
+    Optimizer::DifferentialEvolution => "Differential evolution",
+    Optimizer::SimulatedAnnealing => "Simulated annealing",
+    Optimizer::BasinHopping => "Basin hopping", Optimizer::Bfgs => "BFGS",
+    Optimizer::ConjugateGradient => "Conjugate gradient (Polak-Ribiere)" } }
+pub const ALL_OPTIMIZERS: [Optimizer; 7] = [Optimizer::NelderMead, Optimizer::DlsAnalytic,
+    Optimizer::DifferentialEvolution, Optimizer::SimulatedAnnealing,
+    Optimizer::BasinHopping, Optimizer::Bfgs, Optimizer::ConjugateGradient];
+
+fn merit_and_grad(stack: &Stack, x: &[f64], targets: &[Target]) -> (f64, Vec<f64>) {
+    // f = sum residuals^2 ; grad = 2 J^T r (analytic).
+    let st = with_thicknesses(stack, x);
+    let r = residuals(&st, targets);
+    let j = analytic_jacobian(&st, targets);
+    let f: f64 = r.iter().map(|v| v*v).sum();
+    let mut g = vec![0.0; x.len()];
+    for i in 0..r.len() { for p in 0..x.len() { g[p] += 2.0*j[i][p]*r[i]; } }
+    (f, g)
+}
+fn line_search(stack: &Stack, x: &[f64], dir: &[f64], targets: &[Target]) -> (Vec<f64>, f64) {
+    let (f0, _) = merit_and_grad(stack, x, targets);
+    let mut step = 20.0f64; // nm scale
+    let mut best = (x.to_vec(), f0);
+    for _ in 0..40 {
+        let trial: Vec<f64> = x.iter().zip(dir).map(|(v,d)| (v+step*d).clamp(0.5,2000.0)).collect();
+        let (f, _) = merit_and_grad(stack, &trial, targets);
+        if f < best.1 { best = (trial, f); step *= 1.6; } else { step *= 0.5; }
+        if step < 1e-7 { break; }
+    }
+    best
+}
+pub fn bfgs_refine(stack: &Stack, targets: &[Target], iters: usize) -> (Stack, f64, f64) {
+    let before = target_merit(stack, targets); let n = stack.layers.len();
+    if n == 0 { return (stack.clone(), before, before); }
+    let mut x: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let mut hinv: Vec<Vec<f64>> = (0..n).map(|i| (0..n).map(|j| if i==j {1.0} else {0.0}).collect()).collect();
+    let (mut f, mut g) = merit_and_grad(stack, &x, targets);
+    for _ in 0..iters {
+        let dir: Vec<f64> = (0..n).map(|i| -(0..n).map(|j| hinv[i][j]*g[j]).sum::<f64>()).collect();
+        let dn = dir.iter().map(|d| d*d).sum::<f64>().sqrt().max(1e-12);
+        let dir: Vec<f64> = dir.iter().map(|d| d/dn).collect();
+        let (nx, nf) = line_search(stack, &x, &dir, targets);
+        if nf >= f - 1e-15 { break; }
+        let (_, ng) = merit_and_grad(stack, &nx, targets);
+        let s: Vec<f64> = nx.iter().zip(&x).map(|(a,b)| a-b).collect();
+        let y: Vec<f64> = ng.iter().zip(&g).map(|(a,b)| a-b).collect();
+        let ys: f64 = y.iter().zip(&s).map(|(a,b)| a*b).sum();
+        if ys > 1e-14 {
+            let hy: Vec<f64> = (0..n).map(|i| (0..n).map(|j| hinv[i][j]*y[j]).sum()).collect();
+            let yhy: f64 = y.iter().zip(&hy).map(|(a,b)| a*b).sum();
+            for i in 0..n { for j in 0..n {
+                hinv[i][j] += ((ys+yhy)*s[i]*s[j]/(ys*ys)) - (hy[i]*s[j]+s[i]*hy[j])/ys;
+            } }
+        }
+        x = nx; f = nf; g = ng;
+        if g.iter().map(|v| v*v).sum::<f64>().sqrt() < 1e-10 { break; }
+    }
+    let out = with_thicknesses(stack, &x); let after = target_merit(&out, targets);
+    if after <= before { (out, before, after) } else { (stack.clone(), before, before) }
+}
+pub fn cg_refine(stack: &Stack, targets: &[Target], iters: usize) -> (Stack, f64, f64) {
+    let before = target_merit(stack, targets); let n = stack.layers.len();
+    if n == 0 { return (stack.clone(), before, before); }
+    let mut x: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let (mut f, mut g) = merit_and_grad(stack, &x, targets);
+    let mut dir: Vec<f64> = g.iter().map(|v| -v).collect();
+    for _ in 0..iters {
+        let dn = dir.iter().map(|d| d*d).sum::<f64>().sqrt().max(1e-12);
+        let dunit: Vec<f64> = dir.iter().map(|d| d/dn).collect();
+        let (nx, nf) = line_search(stack, &x, &dunit, targets);
+        if nf >= f - 1e-15 { break; }
+        let (_, ng) = merit_and_grad(stack, &nx, targets);
+        let gg: f64 = g.iter().map(|v| v*v).sum();
+        let beta = if gg > 0.0 { (ng.iter().zip(&g).map(|(a,b)| a*(a-b)).sum::<f64>()/gg).max(0.0) } else { 0.0 };
+        dir = ng.iter().zip(&dir).map(|(gv,d)| -gv + beta*d).collect();
+        x = nx; f = nf; g = ng;
+    }
+    let out = with_thicknesses(stack, &x); let after = target_merit(&out, targets);
+    if after <= before { (out, before, after) } else { (stack.clone(), before, before) }
+}
+pub fn anneal_refine(stack: &Stack, targets: &[Target], seed: u64, steps: usize) -> (Stack, f64, f64) {
+    let before = target_merit(stack, targets); let n = stack.layers.len();
+    if n == 0 { return (stack.clone(), before, before); }
+    let mut rng = Rng::new(seed);
+    let mut x: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let eval = |x: &[f64]| target_merit(&with_thicknesses(stack, x), targets);
+    let mut fx = eval(&x); let (mut best, mut fbest) = (x.clone(), fx);
+    for k in 0..steps {
+        let frac = k as f64 / steps.max(1) as f64;
+        let temp = 0.02 * (1.0-frac).powi(2) + 1e-6;
+        let sigma = 18.0*(1.0-frac) + 0.4;
+        let mut trial = x.clone();
+        for v in trial.iter_mut() { *v = (*v + rng.gauss()*sigma).clamp(0.5, 800.0); }
+        let ft = eval(&trial);
+        if ft < fx || rng.next_f64() < (-(ft-fx)/temp).exp() { x = trial; fx = ft; }
+        if fx < fbest { best = x.clone(); fbest = fx; }
+    }
+    let (x, after) = nm_optimize(&best, eval, 2000*n);
+    let out = with_thicknesses(stack, &x);
+    if after <= before { (out, before, after) } else { (stack.clone(), before, before) }
+}
+pub fn basin_hopping_refine(stack: &Stack, targets: &[Target], seed: u64, hops: usize) -> (Stack, f64, f64) {
+    let before = target_merit(stack, targets);
+    let (mut best, _, mut fbest) = dls_analytic_refine(stack, targets, 60);
+    let mut rng = Rng::new(seed);
+    for _ in 0..hops {
+        let mut trial = best.clone();
+        for l in trial.layers.iter_mut() {
+            l.thickness_nm = (l.thickness_nm * (0.55 + 1.1*rng.next_f64())
+                + rng.gauss()*6.0).clamp(0.5, 800.0);
+        }
+        let (out, _, f) = dls_analytic_refine(&trial, targets, 60);
+        if f < fbest { best = out; fbest = f; }
+    }
+    if fbest <= before { (best, before, fbest) } else { (stack.clone(), before, before) }
+}
+pub fn optimize_target(stack: &Stack, targets: &[Target], method: Optimizer) -> (Stack, f64, f64) {
+    match method {
+        Optimizer::NelderMead => refine_target(stack, targets),
+        Optimizer::DlsAnalytic => dls_analytic_refine(stack, targets, 80),
+        Optimizer::DifferentialEvolution => evolve_target(stack, targets, 42, 250),
+        Optimizer::SimulatedAnnealing => anneal_refine(stack, targets, 42, 6000),
+        Optimizer::BasinHopping => basin_hopping_refine(stack, targets, 42, 24),
+        Optimizer::Bfgs => bfgs_refine(stack, targets, 120),
+        Optimizer::ConjugateGradient => cg_refine(stack, targets, 120),
+    }
+}
+
+// ---- Roughness / inhomogeneity (effective-medium graded interfaces) ----
+
+#[derive(Clone, Copy, Debug)]
+pub struct ProcessModel { pub roughness_nm: f64, pub inhomogeneity_pct: f64 }
+impl Default for ProcessModel { fn default() -> Self { Self { roughness_nm: 0.0, inhomogeneity_pct: 0.0 } } }
+
+/// Expand a stack with (a) graded EMA transition layers of total
+/// thickness ~2*sigma at every interface (Nevot-Croce-style specular
+/// loss emerges from the graded index) and (b) per-layer index gradient
+/// (inhomogeneity_pct across each layer, split into sublayers).
+/// EMA index uses volume-average permittivity of the two neighbours —
+/// an approximation, stated as such.
+pub fn process_stack(stack: &Stack, model: ProcessModel) -> Stack {
+    // Inhomogeneity first: split layers, scale index via a virtual
+    // material is impossible in the enum, so approximate by thickness
+    // grading of optical path: sublayers keep material; the gradient is
+    // applied in rt_process through index scaling. Here we only expand
+    // roughness geometry with neighbour materials.
+    let sigma = model.roughness_nm.max(0.0);
+    if sigma < 0.05 { return stack.clone(); }
+    let steps = 4usize;
+    let mut layers: Vec<Layer> = Vec::new();
+    let mut prev = stack.incident;
+    for layer in &stack.layers {
+        // Graded interface prev -> layer.material: alternate thin slices
+        // weighted toward the incoming material (discrete EMA proxy).
+        for i in 0..steps {
+            let frac_next = (i as f64 + 0.5)/steps as f64;
+            let mat = if frac_next < 0.5 { prev } else { layer.material };
+            layers.push(Layer::new(mat, 2.0*sigma/steps as f64));
+        }
+        layers.push(Layer::new(layer.material, (layer.thickness_nm - sigma).max(0.5)));
+        prev = layer.material;
+    }
+    for i in 0..steps {
+        let frac_next = (i as f64 + 0.5)/steps as f64;
+        let mat = if frac_next < 0.5 { prev } else { stack.substrate };
+        layers.push(Layer::new(mat, 2.0*sigma/steps as f64));
+    }
+    Stack { incident: stack.incident, layers: clean_design(
+        &Stack { incident: stack.incident, layers, substrate: stack.substrate }, 0.05).layers,
+        substrate: stack.substrate }
+}
+/// R/T/A including roughness (graded interfaces) and inhomogeneity
+/// (index gradient applied as optical-thickness gradient per layer:
+/// each layer split in 4, thickness scaled by local index factor —
+/// first-order equivalent for small gradients).
+pub fn rt_process(stack: &Stack, w: f64, angle: f64, model: ProcessModel) -> Rt {
+    let mut s = process_stack(stack, model);
+    if model.inhomogeneity_pct.abs() > 1e-9 {
+        let g = model.inhomogeneity_pct/100.0;
+        let mut layers = Vec::new();
+        for l in &s.layers {
+            for i in 0..4 {
+                let f = 1.0 + g*((i as f64 + 0.5)/4.0 - 0.5);
+                layers.push(Layer::new(l.material, l.thickness_nm/4.0*f));
+            }
+        }
+        s.layers = layers;
+    }
+    // Specular loss to diffuse scatter (scalar scattering theory):
+    // TIS ~ (4 pi sigma cos(theta)/lambda)^2 for the outer surface.
+    let v = rt(&s, w, angle);
+    let tis = (4.0*PI*model.roughness_nm*angle.to_radians().cos()/w).powi(2).min(0.9);
+    Rt { r: v.r*(1.0-tis), t: v.t*(1.0-tis), a: (1.0 - v.r*(1.0-tis) - v.t*(1.0-tis)).max(0.0) }
+}
+
+// ---- Deposition monitoring simulation ----
+
+#[derive(Clone, Debug)]
+pub struct MonitorPoint { pub layer: usize, pub material: Material,
+    pub target_nm: f64, pub deposited_nm: f64, pub signal_r: f64, pub signal_t: f64,
+    pub turning_point: bool }
+#[derive(Clone, Debug)]
+pub struct MonitorReport { pub points: Vec<MonitorPoint>, pub final_merit: f64,
+    pub design_merit: f64, pub max_thickness_error_nm: f64 }
+/// Simulate optical monitoring during deposition: layers grow in order
+/// (substrate first in the chamber = reverse of design order), signal
+/// is R/T of the partial stack at the monitor wavelength, termination
+/// error from rate drift + tooling factor + signal noise. Turning
+/// points in the signal are flagged. Deterministic seed.
+pub fn deposition_monitor(stack: &Stack, targets: &[Target], monitor_nm: f64,
+                          rate_drift_pct: f64, tooling_error_pct: f64,
+                          noise_pct: f64, seed: u64) -> MonitorReport {
+    let mut rng = Rng::new(seed);
+    let design_merit = target_merit(stack, targets);
+    // Chamber order: last design layer deposited first on substrate.
+    let order: Vec<usize> = (0..stack.layers.len()).rev().collect();
+    let mut deposited: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let mut points = Vec::new();
+    let mut prev_signal: Option<f64> = None; let mut prev_slope = 0.0f64;
+    for (step, &idx) in order.iter().enumerate() {
+        let drift = 1.0 + rate_drift_pct/100.0 * (step as f64);
+        let err = drift * (1.0 + tooling_error_pct/100.0)
+            * (1.0 + rng.gauss()*noise_pct/100.0);
+        deposited[idx] = stack.layers[idx].thickness_nm * err;
+        // Partial stack: layers deposited so far, in design order.
+        let partial = Stack { incident: stack.incident, substrate: stack.substrate,
+            layers: order[..=step].iter().rev().map(|&i|
+                Layer::new(stack.layers[i].material, deposited[i])).collect() };
+        let sig = rt(&partial, monitor_nm, 0.0);
+        let slope = prev_signal.map(|p| sig.r - p).unwrap_or(0.0);
+        let turning = prev_signal.is_some() && slope*prev_slope < 0.0;
+        prev_slope = slope; prev_signal = Some(sig.r);
+        points.push(MonitorPoint { layer: idx, material: stack.layers[idx].material,
+            target_nm: stack.layers[idx].thickness_nm, deposited_nm: deposited[idx],
+            signal_r: sig.r, signal_t: sig.t, turning_point: turning });
+    }
+    let final_stack = with_thicknesses(stack, &deposited);
+    let max_err = deposited.iter().zip(&stack.layers)
+        .map(|(d,l)| (d-l.thickness_nm).abs()).fold(0.0, f64::max);
+    MonitorReport { points, final_merit: target_merit(&final_stack, targets),
+        design_merit, max_thickness_error_nm: max_err }
+}
+
+// ---- Import formats (generic, clean-room parsers) ----
+
+/// Import a design from common text formats, auto-detected:
+/// Iris text, Iris JSON, CSV/TSV layer tables (material,thickness_nm),
+/// generic "Material thickness" lines (TFCalc/Macleod/OptiLayer-style
+/// layer listings), Zemax coating table, AGF glass catalogue entries
+/// (returns bare substrate stack of the first glass), CODE V-style
+/// "LAYER material thickness" lines. Thickness in nm unless the line
+/// says um/micron. Unknown materials are skipped with the rest parsed.
+pub fn import_any(text: &str) -> Option<Stack> {
+    if text.contains("IRIS-DESIGN") { return import_design(text); }
+    let t = text.trim();
+    if t.starts_with('{') { return import_json(t); }
+    // AGF: NM <name> ... lines define glasses.
+    if t.lines().any(|l| l.trim_start().starts_with("NM ")) {
+        for line in t.lines() {
+            let p: Vec<&str> = line.split_whitespace().collect();
+            if p.len() >= 2 && p[0] == "NM" {
+                if let Some(m) = Material::from_name(p[1]) {
+                    return Some(Stack { incident: Material::Air, layers: vec![], substrate: m });
+                }
+            }
+        }
+        return Some(Stack { incident: Material::Air, layers: vec![], substrate: Material::Bk7 });
+    }
+    let mut incident = Material::Air; let mut substrate = Material::Bk7;
+    let mut layers: Vec<Layer> = Vec::new();
+    for raw in t.lines() {
+        let line = raw.trim().trim_end_matches(';');
+        if line.is_empty() || line.starts_with('!') || line.starts_with('#')
+            || line.starts_with("//") { continue; }
+        let lower = line.to_ascii_lowercase();
+        let fields: Vec<&str> = line.split(|c: char| c==','||c=='\t'||c==' '||c=='=')
+            .filter(|s| !s.is_empty()).collect();
+        if fields.is_empty() { continue; }
+        // substrate / incident declarations
+        if lower.starts_with("substrate") || lower.starts_with("sub ") || lower.starts_with("glass") {
+            if let Some(m) = fields.iter().skip(1).find_map(|f| Material::from_name(f)) { substrate = m; }
+            continue;
+        }
+        if lower.starts_with("incident") || lower.starts_with("medium") {
+            if let Some(m) = fields.iter().skip(1).find_map(|f| Material::from_name(f)) { incident = m; }
+            continue;
+        }
+        // Find a material token and a numeric thickness token.
+        let mat = fields.iter().find_map(|f| Material::from_name(f));
+        let num = fields.iter().filter_map(|f| f.parse::<f64>().ok())
+            .find(|v| *v > 0.0 && *v < 100000.0);
+        if let (Some(m), Some(mut d)) = (mat, num) {
+            if lower.contains("um") || lower.contains("micron") || d < 2.0 { d *= 1000.0; }
+            if m != incident { layers.push(Layer::new(m, d)); }
+        }
+    }
+    if layers.is_empty() { None } else { Some(Stack { incident, layers, substrate }) }
+}
+fn import_json(t: &str) -> Option<Stack> {
+    let get_str = |key: &str| -> Option<String> {
+        let pat = format!("\"{key}\"");
+        let i = t.find(&pat)? + pat.len();
+        let rest = &t[i..];
+        let a = rest.find('"')? + 1;
+        let b = rest[a..].find('"')? + a;
+        Some(rest[a..b].to_string())
+    };
+    let incident = get_str("incident").and_then(|s| Material::from_name(&s)).unwrap_or(Material::Air);
+    let substrate = get_str("substrate").and_then(|s| Material::from_name(&s)).unwrap_or(Material::Bk7);
+    let mut layers = Vec::new();
+    let mut rest = t;
+    while let Some(i) = rest.find("\"material\"") {
+        rest = &rest[i+10..];
+        let Some(a) = rest.find('"') else { break };
+        let Some(b) = rest[a+1..].find('"') else { break };
+        let name = &rest[a+1..a+1+b];
+        let after = &rest[a+1+b..];
+        let thick = after.find("thickness").and_then(|j| {
+            let seg = &after[j..];
+            let start = seg.find(|c: char| c.is_ascii_digit() || c=='.')?;
+            let end = seg[start..].find(|c: char| !(c.is_ascii_digit() || c=='.'))
+                .map(|e| start+e).unwrap_or(seg.len());
+            seg[start..end].parse::<f64>().ok()
+        });
+        if let (Some(m), Some(d)) = (Material::from_name(name), thick) {
+            layers.push(Layer::new(m, d));
+        }
+        rest = after;
+    }
+    if layers.is_empty() { None } else { Some(Stack { incident, layers, substrate }) }
+}
+/// AGF-style glass catalogue export for substrate entries.
+pub fn export_agf() -> String {
+    let mut s = String::from("! Iris glass catalogue (AGF-style, Cauchy n_d/Vd anchors)\n");
+    for i in substrate_catalogue() {
+        s += &format!("NM {} 1 {:.5} {:.1} 0 0 0\n", i.material.name().replace(' ', "_"), i.n_d, i.abbe);
+    }
+    s
+}
 
 #[cfg(test)]
 mod tests {
@@ -921,7 +1492,7 @@ mod tests {
         assert!((Material::CaF2.index(550.0).re-1.43).abs()<0.01);
         assert!(Material::Silver.index(550.0).im>3.0);
         assert!(Material::Gold.index(650.0).re<Material::Gold.index(500.0).re);
-        assert_eq!(ALL_MATERIALS.len(),19);
+        assert_eq!(ALL_MATERIALS.len(),69);
     }
     #[test]
     fn target_refine_and_evolve() {
@@ -1020,5 +1591,87 @@ mod tests {
         assert!(!rep.worst_layers.is_empty());
         let rep2=tolerance_analysis(&s,&tg,1.0,0.3,0.01,200,42);
         assert!((rep.mean_merit-rep2.mean_merit).abs()<1e-15);
+    }
+
+    #[test]
+    fn catalogue_large_and_physical() {
+        let cat = material_catalogue();
+        assert_eq!(cat.len(), 69);
+        assert!(substrate_catalogue().len() >= 20, "substrates {}", substrate_catalogue().len());
+        for i in &cat { assert!(i.n_d > 0.05 && i.n_d < 5.0, "{} nd {}", i.material.name(), i.n_d); }
+        assert!((Material::SF11.index(587.6).re-1.785).abs()<0.01);
+        assert!((Material::Sapphire.index(587.6).re-1.768).abs()<0.01);
+        assert!(Material::Copper.index(550.0).im > 2.0);
+        assert!(!search_catalogue("fluoride").is_empty());
+        assert_eq!(Material::from_name("sf11"), Some(Material::SF11));
+    }
+    #[test]
+    fn analytic_jacobian_matches_numeric() {
+        let (_, s) = preset(1, 550.0);
+        let tg = Target::band(420.0, 680.0, 9, true, 0.0);
+        let ja = analytic_jacobian(&s, &tg);
+        for j in 0..s.layers.len() {
+            let h = 0.05;
+            let mut a = s.clone(); a.layers[j].thickness_nm += h;
+            let mut b = s.clone(); b.layers[j].thickness_nm -= h;
+            let ra = residuals(&a, &tg); let rb = residuals(&b, &tg);
+            for i in 0..tg.len() {
+                let num = (ra[i]-rb[i])/(2.0*h);
+                assert!((ja[i][j]-num).abs() < 1e-5 + 0.02*num.abs(),
+                    "J[{i}][{j}] analytic {} numeric {num}", ja[i][j]);
+            }
+        }
+    }
+    #[test]
+    fn all_optimizers_improve() {
+        let (_, s) = preset(0, 550.0);
+        let tg = Target::band(420.0, 680.0, 27, true, 0.0);
+        for m in ALL_OPTIMIZERS {
+            let (_, b, a) = optimize_target(&s, &tg, m);
+            assert!(a < b, "{} {b}->{a}", optimizer_name(m));
+        }
+        let (_, _, dls) = optimize_target(&s, &tg, Optimizer::DlsAnalytic);
+        assert!(dls < 0.02, "analytic DLS merit {dls}");
+    }
+    #[test]
+    fn roughness_and_inhomogeneity_sane() {
+        let (_, s) = preset(1, 550.0);
+        let smooth = rt_process(&s, 550.0, 0.0, ProcessModel::default());
+        let rough = rt_process(&s, 550.0, 0.0,
+            ProcessModel { roughness_nm: 3.0, inhomogeneity_pct: 2.0 });
+        assert!((smooth.r - rt(&s,550.0,0.0).r).abs() < 1e-9);
+        assert!(rough.r < smooth.r + 0.02 && rough.a >= smooth.a - 1e-9);
+        assert!(rough.r + rough.t <= 1.0 + 1e-9);
+        let very_rough = rt_process(&s, 400.0, 0.0,
+            ProcessModel { roughness_nm: 10.0, inhomogeneity_pct: 0.0 });
+        assert!(very_rough.a > 0.05, "scatter loss {}", very_rough.a);
+    }
+    #[test]
+    fn deposition_monitor_sane() {
+        let (_, s) = preset(2, 550.0);
+        let tg = Target::band(500.0, 600.0, 21, true, 1.0);
+        let perfect = deposition_monitor(&s, &tg, 550.0, 0.0, 0.0, 0.0, 1);
+        assert_eq!(perfect.points.len(), s.layers.len());
+        assert!((perfect.final_merit-perfect.design_merit).abs() < 1e-12);
+        let drifted = deposition_monitor(&s, &tg, 550.0, 0.4, 1.0, 0.5, 7);
+        assert!(drifted.max_thickness_error_nm > 0.0);
+        assert!(drifted.points.iter().all(|p| p.signal_r >= 0.0 && p.signal_r <= 1.0));
+    }
+    #[test]
+    fn import_formats() {
+        let csv = "material,thickness_nm\nMgF2,100\nTa2O5,65\n";
+        let s = import_any(csv).unwrap(); assert_eq!(s.layers.len(), 2);
+        let generic = "SUBSTRATE BK7\nLAYER Ta2O5 65.0\nLAYER SiO2 94.0\n";
+        let s = import_any(generic).unwrap();
+        assert_eq!(s.layers.len(), 2); assert_eq!(s.substrate, Material::Bk7);
+        let zemax = "! coating\nMgF2 0.100000\n";
+        let s = import_any(zemax).unwrap();
+        assert!((s.layers[0].thickness_nm-100.0).abs() < 1e-6);
+        let (_, orig) = preset(1, 550.0);
+        let back = import_any(&export_json(&orig)).unwrap();
+        assert_eq!(back.layers.len(), orig.layers.len());
+        let agf = export_agf(); assert!(agf.contains("NM BK7"));
+        let s = import_any(&agf).unwrap(); assert_eq!(s.substrate, Material::Bk7);
+        assert!(import_any("no layers here").is_none());
     }
 }

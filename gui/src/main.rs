@@ -12,12 +12,19 @@ struct IrisApp {
     stack: Stack,
     name: String,
     status: String,
+    // Merit editor state
+    merit_from: f32, merit_to: f32, merit_value_pct: f32, merit_weight: f32,
+    merit_want_r: bool, operands: Vec<MeritOperand>, optimizer: usize,
+    catalogue_query: String,
 }
 impl Default for IrisApp {
     fn default() -> Self {
         let (name, stack) = preset(1, 550.0);
         Self { preset: 1, design_nm: 550.0, angle: 0.0, stack, name,
-               status: "Pick a design. Refine optimises layer thicknesses; Yield runs Monte Carlo.".into() }
+               status: "Pick a design. Refine optimises layer thicknesses; Yield runs Monte Carlo.".into(),
+               merit_from: 420.0, merit_to: 680.0, merit_value_pct: 0.0, merit_weight: 1.0,
+               merit_want_r: true, operands: Vec::new(), optimizer: 1,
+               catalogue_query: String::new() }
     }
 }
 impl IrisApp {
@@ -95,6 +102,55 @@ impl eframe::App for IrisApp {
                 ui.ctx().copy_text(csv);
                 self.status = "Spectrum CSV copied to clipboard.".into();
             }
+            ui.separator();
+            ui.colored_label(GOLD, "Merit editor");
+            ui.horizontal(|ui| {
+                ui.label("Band nm"); ui.add(egui::DragValue::new(&mut self.merit_from).range(250.0..=2000.0));
+                ui.label("to"); ui.add(egui::DragValue::new(&mut self.merit_to).range(250.0..=2500.0));
+            });
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut self.merit_want_r, "Target R (else T)");
+                ui.label("value %"); ui.add(egui::DragValue::new(&mut self.merit_value_pct).range(0.0..=100.0));
+                ui.label("weight"); ui.add(egui::DragValue::new(&mut self.merit_weight).range(0.01..=100.0));
+            });
+            if ui.button("Add band operand").clicked() {
+                for i in 0..21 { let w = self.merit_from as f64
+                    + (self.merit_to-self.merit_from) as f64 * i as f64/20.0;
+                    self.operands.push(MeritOperand { kind: if self.merit_want_r {Operand::R} else {Operand::T},
+                        wavelength_nm: w, angle_deg: self.angle as f64, pol: Pol::Unpolarized,
+                        value: self.merit_value_pct as f64/100.0, weight: self.merit_weight as f64 }); }
+                self.status = format!("{} merit operands", self.operands.len());
+            }
+            ui.horizontal(|ui| {
+                if ui.button("Add Psi operand").clicked() {
+                    self.operands.push(MeritOperand { kind: Operand::Psi, wavelength_nm: self.design_nm as f64,
+                        angle_deg: 70.0, pol: Pol::P, value: 20.0, weight: 0.0001 }); }
+                if ui.button("Clear operands").clicked() { self.operands.clear(); }
+            });
+            egui::ComboBox::from_id_salt("optimizer")
+                .selected_text(optimizer_name(ALL_OPTIMIZERS[self.optimizer]))
+                .show_ui(ui, |ui| { for (i,o) in ALL_OPTIMIZERS.iter().enumerate() {
+                    ui.selectable_value(&mut self.optimizer, i, optimizer_name(*o)); } });
+            if ui.button("Optimize vs merit band").clicked() {
+                let tg: Vec<Target> = Target::band(self.merit_from as f64, self.merit_to as f64, 41,
+                    self.merit_want_r, self.merit_value_pct as f64/100.0);
+                let (out,b,a) = optimize_target(&self.stack,&tg,ALL_OPTIMIZERS[self.optimizer]);
+                self.stack = out;
+                self.status = format!("{}: merit {:.4}% -> {:.4}%", optimizer_name(ALL_OPTIMIZERS[self.optimizer]), b*100.0, a*100.0);
+            }
+            if !self.operands.is_empty() && ui.button("Refine vs operands").clicked() {
+                let (out,b,a) = refine_operands(&self.stack,&self.operands);
+                self.stack = out; self.status = format!("Operands merit {b:.5} -> {a:.5}");
+            }
+            ui.separator();
+            ui.colored_label(GOLD, "Material catalogue (69)");
+            ui.text_edit_singleline(&mut self.catalogue_query);
+            egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| {
+                for i in search_catalogue(&self.catalogue_query) {
+                    ui.label(format!("{}  n_d={:.3}  {:?}{}", i.material.name(), i.n_d, i.category,
+                        if i.substrate {"  [substrate]"} else {""}));
+                }
+            });
             ui.separator();
             ui.colored_label(CREAM, &self.status);
             ui.label("US$29 download. No refunds. Support amexsimoes@gmail.com");

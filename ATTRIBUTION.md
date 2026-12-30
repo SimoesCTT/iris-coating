@@ -15,3 +15,10 @@ fits for Ta2O5/Nb2O5/HfO2/ZrO2/ZnS/ITO, and tabulated n,k in the
 style of Johnson & Christy / Palik for Ag/Al/Au/Cr/Si. Desktop GUI
 uses egui/eframe (MIT/Apache-2.0); Android JNI bridge uses the jni
 crate (MIT/Apache-2.0).
+
+Iris 3.0 catalogue: no third-party dataset copied. Transparent
+entries are original Cauchy models anchored to nominal published
+n_d/Abbe textbook constants; added metals/semiconductors use coarse
+original anchor tables in the style of published values. Model class
+is stated per catalogue entry; verify against measured data for
+production. Import parsers are generic clean-room text parsers.
