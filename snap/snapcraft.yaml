@@ -1,6 +1,6 @@
 name: iris-coating
 base: core24
-version: '3.1.0'
+version: '3.1.1'
 summary: Thin-film optical coating designer (AR, mirrors, dichroics)
 description: |
   Iris designs optical thin-film coatings offline: antireflection coatings,
@@ -34,6 +34,18 @@ apps:
     command: bin/iris-gui
     desktop: snap/gui/iris-coating.desktop
     plugs: [desktop, desktop-legacy, x11, wayland, opengl, home, network, audio-playback]
+    # eframe/glutin dlopens libEGL/libGL and Mesa then searches its
+    # compiled-in driver paths, which inside strict confinement point at
+    # the core24 base (no DRI drivers, no EGL vendor config, no xkb data),
+    # so the GUI exited before opening a window. Point every lookup at
+    # the libraries staged in this snap.
+    environment:
+      LIBGL_DRIVERS_PATH: $SNAP/usr/lib/x86_64-linux-gnu/dri
+      __EGL_VENDOR_LIBRARY_DIRS: $SNAP/usr/share/glvnd/egl_vendor.d
+      GBM_BACKENDS_PATH: $SNAP/usr/lib/x86_64-linux-gnu/gbm
+      XKB_CONFIG_ROOT: $SNAP/usr/share/X11/xkb
+      FONTCONFIG_PATH: $SNAP/etc/fonts
+      LD_LIBRARY_PATH: $SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
   cli:
     command: bin/iris
     plugs: [home]
@@ -43,7 +55,7 @@ parts:
     plugin: rust
     source: .
     build-packages: [libxkbcommon-dev, libxkbcommon-x11-dev, libwayland-dev, libx11-dev, libgl1-mesa-dev, libxcb1-dev, pkg-config]
-    stage-packages: [libgl1, libegl1, libglx-mesa0, libgl1-mesa-dri, libgbm1, libdrm2, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1, libwayland-cursor0, libx11-6, libx11-xcb1, libxcb1, libxcb-glx0, libxcb-dri3-0, libxcb-present0, libxcb-sync1, libxcb-xfixes0, libxcb-render0, libxcb-shape0, libxcb-xkb1, libxi6, libxcursor1, libxrandr2, libxinerama1, libfontconfig1]
+    stage-packages: [libgl1, libegl1, libegl-mesa0, libglvnd0, libgles2, xkb-data, fontconfig, fonts-dejavu-core, libglx-mesa0, libgl1-mesa-dri, libgbm1, libdrm2, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1, libwayland-cursor0, libx11-6, libx11-xcb1, libxcb1, libxcb-glx0, libxcb-dri3-0, libxcb-present0, libxcb-sync1, libxcb-xfixes0, libxcb-render0, libxcb-shape0, libxcb-xkb1, libxi6, libxcursor1, libxrandr2, libxinerama1, libfontconfig1]
     override-build: |
       cargo --version
       cargo build --release
