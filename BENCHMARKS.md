@@ -51,3 +51,18 @@ implementation of standard published thin-film methods.
 - Wideband needle 400-1100 nm only reached RMS 1.87% — stated
   plainly; published 13-layer TFCalc designs reach ~0.03% avg R
   over 420-680 nm, so deep synthesis remains TFStudio/TFCalc turf.
+
+## Iris 2.1 increment
+- Damped least squares (Levenberg-Marquardt, numeric Jacobian) + NM polish.
+  Measured: dichroic-to-AR hard case 89.93% -> 12.67% RMS in ~1.1 s vs
+  Nelder-Mead alone 9.16% in ~0.8 s — DLS does NOT win that global case;
+  it wins near-optimum refinement and measured-data fitting speed.
+- Merit operands: R/T, ellipsometry Psi/Delta, group delay, reflected
+  chromaticity in one weighted merit.
+- Measured-data fitting: CSV wavelength,R%[,T%] -> DLS thickness fit.
+  Synthetic recovery test: +8% perturbed BBAR fitted back, RMS cut >5x.
+- Deposition tolerance: Monte Carlo merit distribution, p95, yield vs
+  spec, sensitivity-ranked layers. BBAR at 1% sigma: nominal 0.228%,
+  mean 0.233%, p95 0.243%, yield 100% vs 0.5% spec (500 runs).
+- Tests 16 -> 20/20. TFStudio still ahead: analytic Jacobians, nine
+  optimizers, catalogs, deposition monitoring, roughness, imports.
