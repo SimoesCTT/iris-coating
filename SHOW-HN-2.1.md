@@ -1,0 +1,3 @@
+Title: Show HN: Iris – offline thin-film coating designer (Rust, Android + desktop)
+URL: https://simoesctt.github.io/iris-coating/
+Comment: Iris designs optical coatings (AR, Bragg, dichroic, beamsplitter) with transfer-matrix spectra, needle synthesis, differential evolution, DLS refinement, measured-spectrum fitting and deposition tolerance Monte Carlo. One Rust core, desktop GUI + CLI + Android, fully offline, no account. Honest limits: material data are Sellmeier/tabulated approximations, TFStudio/TFCalc remain deeper for professional synthesis — Iris is the pocket/offline tool. US$29 one-time.
