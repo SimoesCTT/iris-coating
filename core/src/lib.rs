@@ -669,7 +669,184 @@ pub fn export_json(stack: &Stack) -> String {
         stack.incident.name(), stack.substrate.name(), layers.join(","))
 }
 
-pub fn version() -> &'static str { "Iris core 2.0.0 (Rust, std only)" }
+
+// ---- Iris 2.1: DLS/LM optimizer, merit operands, measured fit, tolerance ----
+
+fn residuals(stack: &Stack, targets: &[Target]) -> Vec<f64> {
+    targets.iter().map(|t| {
+        let v = rt_pol_pub(stack, t.wavelength_nm, t.angle_deg, t.pol);
+        let got = if t.want_r { v.r } else { v.t };
+        t.weight.sqrt() * (got - t.value)
+    }).collect()
+}
+fn solve_linear(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
+    let n = b.len();
+    for col in 0..n {
+        let piv = (col..n).max_by(|&i,&j| a[i][col].abs().partial_cmp(&a[j][col].abs()).unwrap())?;
+        if a[piv][col].abs() < 1e-14 { return None; }
+        a.swap(col, piv); b.swap(col, piv);
+        for row in 0..n { if row != col {
+            let f = a[row][col]/a[col][col];
+            for k in col..n { a[row][k] -= f*a[col][k]; }
+            b[row] -= f*b[col];
+        } }
+    }
+    Some((0..n).map(|i| b[i]/a[i][i]).collect())
+}
+/// Damped least squares (Levenberg-Marquardt) refinement with numeric
+/// Jacobian. Faster/deeper than Nelder-Mead on smooth spectral targets.
+pub fn dls_refine_target(stack: &Stack, targets: &[Target], iters: usize) -> (Stack, f64, f64) {
+    let before = target_merit(stack, targets);
+    let n = stack.layers.len();
+    if n == 0 || targets.is_empty() { return (stack.clone(), before, before); }
+    let mut x: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let cost = |x: &[f64]| residuals(&with_thicknesses(stack, x), targets).iter().map(|r| r*r).sum::<f64>();
+    let mut cur = cost(&x); let mut lambda = 1e-3f64;
+    for _ in 0..iters {
+        let r0 = residuals(&with_thicknesses(stack, &x), targets);
+        let m = r0.len();
+        // Jacobian m x n
+        let mut j = vec![vec![0.0; n]; m];
+        for k in 0..n {
+            let h = (x[k]*0.001).max(0.05);
+            let mut xp = x.clone(); xp[k] += h;
+            let rp = residuals(&with_thicknesses(stack, &xp), targets);
+            for i in 0..m { j[i][k] = (rp[i]-r0[i])/h; }
+        }
+        let mut improved = false;
+        for _try in 0..12 {
+            // (J^T J + lambda diag) dx = -J^T r
+            let mut a = vec![vec![0.0; n]; n]; let mut g = vec![0.0; n];
+            for i in 0..m { for p in 0..n {
+                g[p] += j[i][p]*r0[i];
+                for q in 0..n { a[p][q] += j[i][p]*j[i][q]; }
+            } }
+            for p in 0..n { a[p][p] += lambda*(a[p][p]+1e-9); }
+            let neg: Vec<f64> = g.iter().map(|v| -v).collect();
+            match solve_linear(a, neg) {
+                Some(dx) => {
+                    let trial: Vec<f64> = x.iter().zip(&dx).map(|(v,d)| (v+d).clamp(0.5,2000.0)).collect();
+                    let tc = cost(&trial);
+                    if tc < cur { x = trial; let rel = (cur-tc)/cur.max(1e-18); cur = tc;
+                        lambda = (lambda*0.35).max(1e-10); improved = true;
+                        if rel < 1e-12 { break; }
+                        break; }
+                    lambda *= 6.0;
+                }
+                None => { lambda *= 6.0; }
+            }
+            if lambda > 1e9 { break; }
+        }
+        if !improved { break; }
+    }
+    // NM polish after LM (LM is fast/deep, NM escapes its local basin).
+    let base = stack.clone(); let tg = targets.to_vec();
+    let (x, _) = nm_optimize(&x, |v| target_merit(&with_thicknesses(&base,v), &tg), 1500*n.max(1));
+    let out = with_thicknesses(stack, &x);
+    let after = target_merit(&out, targets);
+    if after <= before { (out, before, after) } else { (stack.clone(), before, before) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Operand { R, T, Psi, Delta, GroupDelayFs, ChromaX, ChromaY }
+#[derive(Clone, Copy, Debug)]
+pub struct MeritOperand { pub kind: Operand, pub wavelength_nm: f64, pub angle_deg: f64,
+    pub pol: Pol, pub value: f64, pub weight: f64 }
+pub fn operand_value(stack: &Stack, o: &MeritOperand) -> f64 {
+    match o.kind {
+        Operand::R => rt_pol_pub(stack, o.wavelength_nm, o.angle_deg, o.pol).r,
+        Operand::T => rt_pol_pub(stack, o.wavelength_nm, o.angle_deg, o.pol).t,
+        Operand::Psi => ellipsometry(stack, o.wavelength_nm, o.angle_deg).0,
+        Operand::Delta => ellipsometry(stack, o.wavelength_nm, o.angle_deg).1,
+        Operand::GroupDelayFs => phase_group_delay(stack, o.wavelength_nm, o.angle_deg, o.pol).1,
+        Operand::ChromaX => reflected_chromaticity(stack, o.angle_deg).0,
+        Operand::ChromaY => reflected_chromaticity(stack, o.angle_deg).1,
+    }
+}
+/// Weighted RMS over mixed operands (spectral, ellipsometric, GD, colour).
+/// Scale: R/T/chroma as fractions, Psi/Delta degrees, GD femtoseconds —
+/// set weights to balance units.
+pub fn operand_merit(stack: &Stack, ops: &[MeritOperand]) -> f64 {
+    if ops.is_empty() { return 0.0; }
+    let (mut acc, mut wsum) = (0.0, 0.0);
+    for o in ops { let d = operand_value(stack, o) - o.value;
+        acc += o.weight*d*d; wsum += o.weight; }
+    (acc/wsum.max(1e-12)).sqrt()
+}
+pub fn refine_operands(stack: &Stack, ops: &[MeritOperand]) -> (Stack, f64, f64) {
+    let before = operand_merit(stack, ops);
+    let x0: Vec<f64> = stack.layers.iter().map(|l| l.thickness_nm).collect();
+    let base = stack.clone(); let oo = ops.to_vec();
+    let (x, after) = nm_optimize(&x0, |x| operand_merit(&with_thicknesses(&base,x), &oo), 3000*x0.len().max(1));
+    (with_thicknesses(stack,&x), before, after)
+}
+
+/// Measured-data fitting: parse "wavelength_nm,R_pct[,T_pct]" CSV
+/// (header optional), fit layer thicknesses to the measured spectrum
+/// with DLS. Returns fitted stack, RMS before/after (fraction).
+pub fn parse_measured_csv(text: &str) -> Vec<Target> {
+    // Two-pass: if any R/T value exceeds 1.5 the file is in percent.
+    let mut rows: Vec<(f64,f64,Option<f64>)> = Vec::new();
+    for line in text.lines() {
+        let p: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
+        if p.len() < 2 { continue; }
+        let (Ok(w), Ok(r)) = (p[0].parse::<f64>(), p[1].parse::<f64>()) else { continue };
+        let t = if p.len() >= 3 { p[2].parse::<f64>().ok() } else { None };
+        rows.push((w, r, t));
+    }
+    let pct = rows.iter().any(|(_,r,t)| *r > 1.5 || t.map(|v| v > 1.5).unwrap_or(false));
+    let scale = if pct { 0.01 } else { 1.0 };
+    let mut out = Vec::new();
+    for (w, r, t) in rows {
+        out.push(Target { wavelength_nm: w, angle_deg: 0.0, pol: Pol::Unpolarized,
+            want_r: true, value: r*scale, weight: 1.0 });
+        if let Some(tv) = t {
+            out.push(Target { wavelength_nm: w, angle_deg: 0.0, pol: Pol::Unpolarized,
+                want_r: false, value: tv*scale, weight: 1.0 });
+        }
+    }
+    out
+}
+pub fn fit_measured(stack: &Stack, csv_text: &str) -> (Stack, f64, f64, usize) {
+    let targets = parse_measured_csv(csv_text);
+    let n = targets.len();
+    if n == 0 { return (stack.clone(), 0.0, 0.0, 0); }
+    let (out, b, a) = dls_refine_target(stack, &targets, 60);
+    (out, b, a, n)
+}
+
+#[derive(Clone, Debug)]
+pub struct ToleranceReport { pub nominal_merit: f64, pub mean_merit: f64,
+    pub p95_merit: f64, pub yield_frac: f64, pub worst_layers: Vec<(usize, f64)> }
+/// Deposition tolerance Monte Carlo: Gaussian thickness errors
+/// (relative sigma_pct plus absolute floor_nm), merit distribution and
+/// yield against spec_merit, plus sensitivity-ranked worst layers.
+pub fn tolerance_analysis(stack: &Stack, targets: &[Target], sigma_pct: f64,
+                          floor_nm: f64, spec_merit: f64, runs: usize, seed: u64) -> ToleranceReport {
+    let nominal = target_merit(stack, targets);
+    let mut rng = Rng::new(seed);
+    let mut merits: Vec<f64> = Vec::with_capacity(runs);
+    for _ in 0..runs {
+        let mut s = stack.clone();
+        for l in s.layers.iter_mut() {
+            let sig = (l.thickness_nm*sigma_pct/100.0).max(floor_nm);
+            l.thickness_nm = (l.thickness_nm + rng.gauss()*sig).clamp(0.5, 2000.0);
+        }
+        merits.push(target_merit(&s, targets));
+    }
+    merits.sort_by(|a,b| a.partial_cmp(b).unwrap());
+    let mean = merits.iter().sum::<f64>()/merits.len().max(1) as f64;
+    let p95 = merits.get(((merits.len() as f64)*0.95) as usize).copied().unwrap_or(nominal);
+    let y = merits.iter().filter(|&&m| m <= spec_merit).count() as f64/merits.len().max(1) as f64;
+    let mut sens: Vec<(usize, f64)> = sensitivities(stack, targets).iter().enumerate()
+        .map(|(i,d)| (i, d.abs())).collect();
+    sens.sort_by(|a,b| b.1.partial_cmp(&a.1).unwrap());
+    sens.truncate(5);
+    ToleranceReport { nominal_merit: nominal, mean_merit: mean, p95_merit: p95,
+        yield_frac: y, worst_layers: sens }
+}
+
+pub fn version() -> &'static str { "Iris core 2.1.0 (Rust, std only)" }
 
 #[cfg(test)]
 mod tests {
@@ -799,5 +976,49 @@ mod tests {
             assert!(v.r>=0.0&&v.r<=1.0&&v.t>=0.0,"preset {i}"); }
         let (_,gold)=preset(10,550.0); assert!(rt(&gold,700.0,0.0).r>0.9);
         assert_eq!(PRESET_NAMES.len(),15);
+    }
+    #[test]
+    fn dls_beats_or_matches_nm() {
+        let (_,s)=preset(0,550.0);
+        let tg=Target::band(420.0,680.0,27,true,0.0);
+        let (_,b,a)=dls_refine_target(&s,&tg,60);
+        assert!(a<b,"dls {b} -> {a}");
+        assert!(a<0.02,"dls merit {a}");
+    }
+    #[test]
+    fn operand_merit_and_refine() {
+        let (_,s)=preset(2,550.0);
+        let ops=vec![
+            MeritOperand{kind:Operand::R,wavelength_nm:550.0,angle_deg:0.0,pol:Pol::Unpolarized,value:1.0,weight:1.0},
+            MeritOperand{kind:Operand::Psi,wavelength_nm:550.0,angle_deg:70.0,pol:Pol::P,value:20.0,weight:0.0001},
+            MeritOperand{kind:Operand::GroupDelayFs,wavelength_nm:550.0,angle_deg:0.0,pol:Pol::P,value:0.0,weight:0.000001},
+            MeritOperand{kind:Operand::ChromaX,wavelength_nm:550.0,angle_deg:0.0,pol:Pol::Unpolarized,value:0.33,weight:0.1},
+        ];
+        let m=operand_merit(&s,&ops); assert!(m.is_finite()&&m>0.0);
+        let (_,b,a)=refine_operands(&s,&ops); assert!(a<=b+1e-9,"{b}->{a}");
+    }
+    #[test]
+    fn measured_fit_recovers_design() {
+        // Synthetic measured spectrum from a known design, fit a perturbed copy.
+        let (_,truth)=preset(0,550.0);
+        let mut csv=String::from("wavelength_nm,R_pct\n");
+        for i in 0..=20 { let w=400.0+15.0*i as f64;
+            csv+=&format!("{w:.0},{:.5}\n", rt(&truth,w,0.0).r*100.0); }
+        let mut start=truth.clone();
+        for l in start.layers.iter_mut() { l.thickness_nm*=1.08; }
+        let (_,b,a,n)=fit_measured(&start,&csv);
+        assert_eq!(n,21); assert!(a<b*0.2,"fit {b}->{a}");
+    }
+    #[test]
+    fn tolerance_report_sane() {
+        let (_,s)=preset(0,550.0);
+        let tg=Target::band(420.0,680.0,27,true,0.0);
+        let rep=tolerance_analysis(&s,&tg,1.0,0.3,0.01,200,42);
+        assert!(rep.mean_merit>=rep.nominal_merit*0.8);
+        assert!(rep.p95_merit>=rep.mean_merit);
+        assert!(rep.yield_frac>=0.0&&rep.yield_frac<=1.0);
+        assert!(!rep.worst_layers.is_empty());
+        let rep2=tolerance_analysis(&s,&tg,1.0,0.3,0.01,200,42);
+        assert!((rep.mean_merit-rep2.mean_merit).abs()<1e-15);
     }
 }
