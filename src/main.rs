@@ -96,7 +96,30 @@ fn main() {
             println!("{name}\nNominal band avg R = {:.4}%\nMonte Carlo yield (sigma {}%, spec 2x nominal): {:.1}% of 200 runs",
                 nom*100.0, num(4,1.0), y*100.0);
         }
+        "dls" => {
+            let (name, s) = preset(num(2, 0.0) as usize, 550.0);
+            let tg = Target::band(num(3,420.0), num(4,680.0), 41, num(5,1.0)>0.5, num(6,0.0)/100.0);
+            let (out, b, a) = dls_refine_target(&s, &tg, 60);
+            println!("{name}\nDLS target RMS merit: {:.4}% -> {:.4}%\n{}", b*100.0, a*100.0, stack_table(&out));
+        }
+        "fit" => { // iris fit preset measured.csv
+            let (name, s) = preset(num(2, 0.0) as usize, 550.0);
+            let path = args.get(3).map(|x| x.as_str()).unwrap_or("");
+            match std::fs::read_to_string(path) {
+                Ok(csv) => { let (out,b,a,n) = fit_measured(&s,&csv);
+                    println!("{name}\nMeasured fit ({n} points) RMS: {:.4}% -> {:.4}%\n{}", b*100.0,a*100.0,stack_table(&out)); }
+                Err(e) => println!("cannot read {path}: {e}"),
+            }
+        }
+        "tolerance" => { // iris tolerance preset sigma_pct spec_pct
+            let (name, s) = preset(num(2, 0.0) as usize, 550.0);
+            let tg = Target::band(420.0, 680.0, 27, true, 0.0);
+            let rep = tolerance_analysis(&s,&tg,num(3,1.0),0.3,num(4,1.0)/100.0,500,42);
+            println!("{name}\nNominal merit {:.4}%  mean {:.4}%  p95 {:.4}%  yield {:.1}% (500 runs, sigma {}%)",
+                rep.nominal_merit*100.0, rep.mean_merit*100.0, rep.p95_merit*100.0, rep.yield_frac*100.0, num(3,1.0));
+            for (i,d) in &rep.worst_layers { println!("  sensitive layer {} {} dMerit/nm {:.5}%", i+1, s.layers[*i].material.name(), d*100.0); }
+        }
         "version" => println!("{}", version()),
-        _ => println!("Iris 2.0 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\nDesktop GUI and Android app included. US$29, no refunds. Support amexsimoes@gmail.com"),
+        _ => println!("Iris 2.1 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\n  iris dls [preset] [from] [to] [want_r] [value_pct]   iris fit [preset] measured.csv\n  iris tolerance [preset] [sigma_pct] [spec_pct]\nDesktop GUI and Android app included. US$29, no refunds. Support amexsimoes@gmail.com"),
     }
 }
