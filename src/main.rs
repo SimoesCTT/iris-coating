@@ -6,11 +6,11 @@ fn main() {
     match cmd {
         "presets" => { for (i, n) in PRESET_NAMES.iter().enumerate() { println!("{i}  {n}"); } }
         "materials" => {
-            println!("material,n_550,k_550,n_400,n_700");
+            println!("material,n_550,k_550,n_400,n_700,source_550");
             for m in ALL_MATERIALS {
                 let a = m.index(550.0);
-                println!("{},{:.4},{:.4},{:.4},{:.4}", m.name(), a.re, a.im,
-                    m.index(400.0).re, m.index(700.0).re);
+                println!("{},{:.4},{:.4},{:.4},{:.4},{}", m.name(), a.re, a.im,
+                    m.index(400.0).re, m.index(700.0).re, m.source_line(550.0));
             }
         }
         "analyze" => print!("{}", report(num(2, 1.0) as usize, num(3, 550.0), num(4, 0.0))),
@@ -125,6 +125,55 @@ fn main() {
             for i in search_catalogue(q) {
                 println!("{},{:?},{:.4},{:.1},{},{}", i.material.name(), i.category, i.n_d, i.abbe, i.substrate, i.model);
             }
+            if !q.is_empty() {
+                for m in search_measured(q) {
+                    let (lo, hi) = m.range_nm();
+                    println!("measured: {} ({}) {} {:.0}-{:.0} nm", m.key, m.name, m.source, lo, hi);
+                }
+            }
+        }
+        "measured" => { // iris measured [query]
+            let q = args.get(2).map(|x| x.as_str()).unwrap_or("");
+            let hits = search_measured(q);
+            println!("{} measured materials (refractiveindex.info, CC0)", hits.len());
+            println!("key,name,category,source,range_nm,n_550,k_550");
+            for m in hits {
+                let (lo, hi) = m.range_nm();
+                let v = m.index(550.0);
+                println!("{},{},{},{},{:.0}-{:.0},{},{}", m.key, m.name, m.category,
+                    m.source, lo, hi,
+                    v.map(|x| format!("{:.4}", x.re)).unwrap_or_else(|| "-".into()),
+                    v.map(|x| format!("{:.5}", x.im)).unwrap_or_else(|| "-".into()));
+            }
+        }
+        "material" => { // iris material <key> [nm]
+            let key = args.get(2).map(|x| x.as_str()).unwrap_or("");
+            let w = num(3, 550.0);
+            match measured_by_key(key) {
+                Some(m) => {
+                    println!("{} ({}) [{}]", m.key, m.name, m.category);
+                    println!("{}", m.source_line());
+                    println!("Reference: {}", m.reference);
+                    match m.index(w) {
+                        Some(v) => println!("At {w:.0} nm: n = {:.5}  k = {:.6} (measured)", v.re, v.im),
+                        None => println!("At {w:.0} nm: outside measured range, no extrapolation"),
+                    }
+                    for ww in [300.0,400.0,550.0,700.0,1000.0,1550.0] {
+                        if let Some(v) = m.index(ww) {
+                            println!("  {ww:.0} nm  n={:.5} k={:.6}", v.re, v.im);
+                        }
+                    }
+                }
+                None => println!("no measured material '{key}' (try: iris measured {key})"),
+            }
+        }
+        "compare" => { // measured vs modelled index at 550 nm
+            println!("material,n_meas,k_meas,n_model,k_model,dn,source");
+            for m in ALL_MATERIALS {
+                let a = m.index(550.0); let b = m.index_modelled(550.0);
+                println!("{},{:.4},{:.5},{:.4},{:.5},{:+.4},{}", m.name(),
+                    a.re, a.im, b.re, b.im, a.re-b.re, m.source_line(550.0));
+            }
         }
         "substrates" => { for i in substrate_catalogue() { println!("{} n_d={:.4} Vd={:.1}", i.material.name(), i.n_d, i.abbe); } }
         "agf" => print!("{}", export_agf()),
@@ -162,8 +211,8 @@ fn main() {
                 Err(e)=>println!("cannot read {path}: {e}"), }
         }
         "version" => println!("{}", version()),
-        _ => println!("Iris 3.0 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\n  iris dls [preset] [from] [to] [want_r] [value_pct]   iris fit [preset] measured.csv\n  iris tolerance [preset] [sigma_pct] [spec_pct]
-  iris catalogue [query] | substrates | agf
+        _ => println!("Iris 3.1 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\n  iris dls [preset] [from] [to] [want_r] [value_pct]   iris fit [preset] measured.csv\n  iris tolerance [preset] [sigma_pct] [spec_pct]
+  iris catalogue [query] | substrates | agf\n  iris measured [query] | material <key> [nm]  (221 measured, refractiveindex.info CC0)
   iris optimize [preset] [dls|nm|de|sa|bh|bfgs|cg]
   iris rough [preset] [sigma_nm] [inhom_pct]   iris monitor [preset] [drift%] [tooling%] [noise%]
   iris import [file]\nDesktop GUI and Android app included. US$29, no refunds. Support amexsimoes@gmail.com"),

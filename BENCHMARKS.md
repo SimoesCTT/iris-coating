@@ -1,4 +1,4 @@
-# Iris 3.0 vs TFStudio — honest comparison
+# Iris 3.1 vs TFStudio — honest comparison
 
 Clean-room: TFStudio features assessed from its public README/HN post
 only; no TFStudio code read or copied. Iris is an original Rust
@@ -103,3 +103,37 @@ implementation of standard published thin-film methods.
 - Beats/matches: Android+desktop+CLI offline (TFStudio no Android),
   analytic-gradient BFGS hard-case result above, catalogue breadth
   sufficient for common coating design, US$29 one-time.
+
+## Iris 3.1 increment (measured data, not modelled)
+- 256 measured materials from refractiveindex.info (CC0 1.0,
+  Polyanskiy 2024): tabulated n,k (107) + published dispersion
+  formulas, one default dataset per material, source + measured
+  range shown in GUI/CLI (`iris measured`, `iris material <key>`,
+  `iris compare`). Thin-film datasets preferred for deposition
+  materials; crystal datasets for sapphire/quartz kept separate from
+  Al2O3/SiO2 film data. Measured preferred inside its range, never
+  extrapolated; modelled catalogue is the stated fallback outside it.
+- 58/69 design materials measured-backed at 550 nm (ITO/AZO/FTO,
+  Gd2O3/La2O3/CeO2/V2O5/SnO2, ULE remain modelled; tin measured only
+  from 730 nm). Measured vs modelled n at 550 nm: median |dn| 0.024,
+  mean 0.088. Largest corrections: TiN 1.25 vs 1.85 modelled,
+  TiO2 film 2.35 vs 2.65, Al2O3 film 1.68 vs sapphire-crystal 1.77,
+  quartz 1.546 vs 1.458 modelled. The modelled catalogue was
+  materially wrong for several coating materials; that gap is closed.
+- Presets re-measured on measured data; BBAR re-refined: R 0.116% at
+  550 nm, avg R 0.120% over 420-680 nm (modelled era: 0.253%/0.168%),
+  both faces 0.232%. Bragg R 99.737%, beamsplitter 49.838%,
+  protected Ag mirror R 97.0% A 2.9% (modelled era 94.8%/5.1%).
+- Needle synthesis from bare BK7 on measured data: RMS 4.25% ->
+  0.055% (modelled era 0.219%). Tolerance BBAR 1% sigma: nominal
+  0.146%, mean 0.153%, p95 0.165%, yield 100% vs 0.5% spec.
+- Cost: CLI binary 616 KB -> 1.7 MB (measured tables embedded).
+  Spectrum CSV still ~5 ms end to end.
+- Tests 26 -> 28/28 (measured catalogue integrity, no-extrapolation,
+  measured-preferred/modelled-fallback).
+- Still trails TFStudio: full refractiveindex.info explorer (Iris
+  ships one default dataset per material, not every dataset), nine
+  optimizers vs seven, SQP/Newton, drawn targets/multi-environment
+  merit, native CODE V, scripting/MCP, docked workspace, chamber
+  control. Dataset depth for common coating materials is now
+  measured, not modelled — the 3.0 gap is closed.

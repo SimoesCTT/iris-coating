@@ -46,7 +46,18 @@ impl Material {
             Material::CaF2 => "CaF2", Material::Gold => "Gold", Material::Chromium => "Chromium", Material::Ito => "ITO", Material::BaF2 => "BaF2", Material::SrF2 => "SrF2", Material::LiF => "LiF", Material::NaCl => "NaCl", Material::KCl => "KCl", Material::ZnSe => "ZnSe", Material::CdTe => "CdTe", Material::GaAs => "GaAs", Material::InP => "InP", Material::Germanium => "Germanium", Material::Diamond => "Diamond", Material::Sapphire => "Sapphire", Material::Y2O3 => "Y2O3", Material::Sc2O3 => "Sc2O3", Material::Gd2O3 => "Gd2O3", Material::La2O3 => "La2O3", Material::CeO2 => "CeO2", Material::WO3 => "WO3", Material::V2O5 => "V2O5", Material::MoO3 => "MoO3", Material::SnO2 => "SnO2", Material::ZnO => "ZnO", Material::Azo => "AZO", Material::Fto => "FTO", Material::TiN => "TiN", Material::Si3N4 => "Si3N4", Material::SiC => "SiC", Material::BoronNitride => "BN", Material::Pmma => "PMMA", Material::Polycarbonate => "Polycarbonate", Material::Polystyrene => "Polystyrene", Material::Water => "Water", Material::Ethanol => "Ethanol", Material::Glycerol => "Glycerol", Material::Copper => "Copper", Material::Nickel => "Nickel", Material::TitaniumMetal => "Titanium", Material::Platinum => "Platinum", Material::Palladium => "Palladium", Material::Cobalt => "Cobalt", Material::Iron => "Iron", Material::Tin => "Tin", Material::SF10 => "SF10", Material::SF11 => "SF11", Material::BaK4 => "BaK4", Material::D263 => "D263", Material::SodaLime => "Soda-lime", Material::Ule => "ULE", Material::Zerodur => "Zerodur", Material::Quartz => "Quartz" }
     }
     /// Complex refractive index n + i k at wavelength_nm.
+    /// Measured refractiveindex.info (CC0) data is preferred inside its
+    /// measured range; outside it the modelled catalogue value is used
+    /// (no extrapolation of measured data). See `index_source`.
     pub fn index(self, wavelength_nm: f64) -> Cx {
+        if let Some(m) = self.measured() {
+            if let Some(v) = m.index(wavelength_nm) { return v; }
+        }
+        self.index_modelled(wavelength_nm)
+    }
+    /// Modelled index only (Sellmeier / Cauchy anchor / coarse table):
+    /// the 3.0 catalogue model, kept as fallback outside measured range.
+    pub fn index_modelled(self, wavelength_nm: f64) -> Cx {
         let l = (wavelength_nm / 1000.0).max(0.15); // microns
         let l2 = l * l;
         let cauchy = |a: f64, b: f64| Cx::real(a + b / l2);
@@ -69,7 +80,7 @@ impl Material {
             Material::MgF2 => { let n2 = 1.0 + 0.48755108*l2/(l2-0.04338408_f64.powi(2))
                 + 0.39875031*l2/(l2-0.09461442_f64.powi(2)) + 2.3120353*l2/(l2-23.793604_f64.powi(2));
                 Cx::real(n2.sqrt()) }
-            Material::SiO2 => Material::FusedSilica.index(wavelength_nm),
+            Material::SiO2 => Material::FusedSilica.index_modelled(wavelength_nm),
             Material::Al2O3 => { let n2 = 1.0 + 1.4313493*l2/(l2-0.0726631_f64.powi(2))
                 + 0.65054713*l2/(l2-0.1193242_f64.powi(2)) + 5.3414021*l2/(l2-18.028251_f64.powi(2));
                 Cx::real(n2.sqrt()) }
@@ -212,10 +223,11 @@ pub fn preset(index: usize, design_nm: f64) -> (String, Stack) {
     match index {
         0 => ("MgF2 quarter-wave AR".into(), Stack { incident: Air, substrate: Bk7,
             layers: vec![qw(MgF2, d)] }),
-        // Needle-synthesised by Iris itself (420-680 nm, R->0), scaled.
+        // Needle-synthesised by Iris itself (420-680 nm, R->0), re-refined
+        // in 3.1 against measured refractiveindex.info film data, scaled.
         1 => ("Broadband AR (4-layer, needle-designed)".into(), Stack { incident: Air, substrate: Bk7, layers: vec![
-            Layer::new(MgF2, 76.693*d/550.0), Layer::new(Al2O3, 26.976*d/550.0),
-            Layer::new(Ta2O5, 93.575*d/550.0), Layer::new(Al2O3, 54.765*d/550.0)] }),
+            Layer::new(MgF2, 78.68*d/550.0), Layer::new(Al2O3, 23.05*d/550.0),
+            Layer::new(Ta2O5, 111.30*d/550.0), Layer::new(Al2O3, 74.34*d/550.0)] }),
         2 => { // Bragg high reflector, 9 pairs Ta2O5/SiO2
             let mut layers = Vec::new();
             for _ in 0..9 { layers.push(qw(Ta2O5, d)); layers.push(qw(SiO2, d)); }
@@ -858,8 +870,127 @@ pub fn tolerance_analysis(stack: &Stack, targets: &[Target], sigma_pct: f64,
         yield_frac: y, worst_layers: sens }
 }
 
-pub fn version() -> &'static str { "Iris core 3.0.0 (Rust, std only)" }
+pub fn version() -> &'static str { "Iris core 3.1.0 (Rust, std only)" }
 
+
+
+// ---- Iris 3.1: measured optical constants (refractiveindex.info, CC0) ----
+//
+// One default measured dataset per material for 221 coating-relevant
+// materials (tabulated n,k or published dispersion formula, resampled;
+// see tools/build_measured.py). Citation: Polyanskiy, M. N.
+// Refractiveindex.info database of optical constants, Scientific Data
+// 11, 94 (2024), doi:10.1038/s41597-023-02898-2. CC0 1.0: commercial
+// use permitted, no permission required. Each entry keeps its source
+// dataset and measured wavelength range; outside that range Iris
+// falls back to the modelled catalogue and says so (index_source).
+
+#[derive(Clone, Copy, Debug)]
+pub struct MeasuredMaterial {
+    pub key: &'static str,        // formula / glass name, e.g. "TiO2", "Schott N-SF11"
+    pub name: &'static str,       // display name
+    pub category: &'static str,   // main | glass | crystal | organic
+    pub source: &'static str,     // dataset, e.g. "Johnson 1972"
+    pub reference: &'static str,  // original literature reference (short)
+    pub kind: &'static str,       // tabulated nk | tabulated n | formula N
+    pub data: &'static [(f64, f64, f64)], // (wavelength_nm, n, k), ascending
+}
+impl MeasuredMaterial {
+    pub fn range_nm(&self) -> (f64, f64) {
+        (self.data.first().map(|p| p.0).unwrap_or(0.0),
+         self.data.last().map(|p| p.0).unwrap_or(0.0))
+    }
+    /// Measured n+ik, linear interpolation; None outside measured range
+    /// (measured data is never extrapolated).
+    pub fn index(&self, wavelength_nm: f64) -> Option<Cx> {
+        let (lo, hi) = self.range_nm();
+        if wavelength_nm < lo || wavelength_nm > hi { return None; }
+        Some(table(wavelength_nm, self.data))
+    }
+    pub fn source_line(&self) -> String {
+        let (lo, hi) = self.range_nm();
+        format!("measured: {} via refractiveindex.info (CC0), {}-{:.0} nm, {}",
+                self.source, lo, hi, self.kind)
+    }
+}
+include!("measured_data.rs");
+
+pub fn measured_catalogue() -> &'static [MeasuredMaterial] { MEASURED }
+pub fn measured_by_key(key: &str) -> Option<&'static MeasuredMaterial> {
+    // Exact case first: "TiN" (titanium nitride) vs "Tin" must not collide.
+    let key = key.trim();
+    MEASURED.iter().find(|m| m.key == key || m.name == key)
+        .or_else(|| { let k = key.to_ascii_lowercase();
+            MEASURED.iter().find(|m| m.key.to_ascii_lowercase() == k
+                || m.name.to_ascii_lowercase() == k) })
+}
+pub fn search_measured(query: &str) -> Vec<&'static MeasuredMaterial> {
+    let q = query.trim().to_ascii_lowercase();
+    MEASURED.iter().filter(|m| q.is_empty()
+        || m.key.to_ascii_lowercase().contains(&q)
+        || m.name.to_ascii_lowercase().contains(&q)
+        || m.category.contains(&q)
+        || m.source.to_ascii_lowercase().contains(&q)).collect()
+}
+
+/// Where an index value came from at a given wavelength.
+#[derive(Clone, Copy, Debug)]
+pub enum IndexSource { Measured(&'static MeasuredMaterial), Modelled }
+impl Material {
+    /// Measured dataset backing this catalogue material, if any.
+    pub fn measured(self) -> Option<&'static MeasuredMaterial> {
+        let key = match self {
+            Material::Bk7 => "N-BK7", Material::FusedSilica | Material::SiO2 => "SiO2",
+            Material::MgF2 => "MgF2", Material::Al2O3 => "Al2O3",
+            Material::Ta2O5 => "Ta2O5", Material::TiO2 => "TiO2",
+            Material::ZnS => "ZnS", Material::Silicon => "Si",
+            Material::Silver => "Ag", Material::Aluminium => "Al",
+            Material::HfO2 => "HfO2", Material::Nb2O5 => "Nb2O5",
+            Material::ZrO2 => "ZrO2", Material::CaF2 => "CaF2",
+            Material::Gold => "Au", Material::Chromium => "Cr",
+            Material::BaF2 => "BaF2", Material::SrF2 => "SrF2",
+            Material::LiF => "LiF", Material::NaCl => "NaCl",
+            Material::KCl => "KCl", Material::ZnSe => "ZnSe",
+            Material::CdTe => "CdTe", Material::GaAs => "GaAs",
+            Material::InP => "InP", Material::Germanium => "Ge",
+            Material::Diamond => "C", Material::Sapphire => "Sapphire",
+            Material::Quartz => "Quartz", Material::Y2O3 => "Y2O3",
+            Material::Sc2O3 => "Sc2O3", Material::WO3 => "WO3",
+            Material::MoO3 => "MoO3", Material::ZnO => "ZnO",
+            Material::TiN => "TiN", Material::Si3N4 => "Si3N4",
+            Material::SiC => "SiC", Material::BoronNitride => "BN",
+            Material::Water => "H2O", Material::Copper => "Cu",
+            Material::Nickel => "Ni", Material::TitaniumMetal => "Ti",
+            Material::Platinum => "Pt", Material::Palladium => "Pd",
+            Material::Cobalt => "Co", Material::Iron => "Fe",
+            Material::Tin => "Sn", Material::Pmma => "PMMA",
+            Material::Polycarbonate => "Polycarbonate",
+            Material::Polystyrene => "Polystyrene",
+            Material::Ethanol => "Ethanol", Material::Glycerol => "Glycerol",
+            Material::SF10 => "Schott N-SF10", Material::SF11 => "Schott N-SF11",
+            Material::BaK4 => "Schott N-BAK4", Material::D263 => "D263",
+            Material::SodaLime => "Soda-lime", Material::Zerodur => "Zerodur",
+            _ => return None,
+        };
+        measured_by_key(key)
+    }
+    pub fn index_source(self, wavelength_nm: f64) -> IndexSource {
+        match self.measured() {
+            Some(m) if m.index(wavelength_nm).is_some() => IndexSource::Measured(m),
+            _ => IndexSource::Modelled,
+        }
+    }
+    pub fn source_line(self, wavelength_nm: f64) -> String {
+        match self.index_source(wavelength_nm) {
+            IndexSource::Measured(m) => m.source_line(),
+            IndexSource::Modelled => match self.measured() {
+                Some(m) => { let (lo, hi) = m.range_nm();
+                    format!("modelled (outside measured {}-{} nm range)", lo, hi) }
+                None => "modelled (no measured dataset)".to_string(),
+            },
+        }
+    }
+}
 
 // ---- Iris 3.0: catalogue, analytic Jacobian, optimizers, process models, import ----
 //
@@ -876,10 +1007,10 @@ pub fn version() -> &'static str { "Iris core 3.0.0 (Rust, std only)" }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MaterialCategory { Incident, Glass, Crystal, Fluoride, Oxide, NitrideCarbide,
     Semiconductor, Metal, TransparentConductor, Polymer, Liquid }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct MaterialInfo { pub material: Material, pub category: MaterialCategory,
     pub n_d: f64, pub abbe: f64, pub range_nm: (f64, f64), pub substrate: bool,
-    pub model: &'static str }
+    pub model: String }
 
 fn cauchy_nd_vd(n_d: f64, vd: f64, wavelength_nm: f64) -> Cx {
     // n(l)=A+B/l^2 (l in um), solved from n_d and nF-nC=(n_d-1)/Vd.
@@ -956,10 +1087,14 @@ pub fn material_catalogue() -> Vec<MaterialInfo> {
             Material::Si3N4 | Material::SiC | Material::BoronNitride | Material::TiN => (NitrideCarbide, false, "Cauchy/tabulated approx"),
             _ => (Oxide, false, "Sellmeier/film Cauchy fit"),
         };
+        let (model, range_nm) = match m.measured() {
+            Some(mm) => (mm.source_line(), mm.range_nm()),
+            None => (format!("modelled: {model}"), (250.0, 2000.0)),
+        };
         MaterialInfo { material: m, category: cat, n_d: m.index(587.6).re,
             abbe: { let d = m.index(486.1).re - m.index(656.3).re;
                 if d.abs() > 1e-6 { (m.index(587.6).re - 1.0)/d } else { 0.0 } },
-            range_nm: (250.0, 2000.0), substrate, model }
+            range_nm, substrate, model }
     }).collect()
 }
 pub fn substrate_catalogue() -> Vec<MaterialInfo> {
@@ -1436,7 +1571,11 @@ mod tests {
             let (_, s) = preset(i, 550.0);
             for w in [400.0, 550.0, 700.0] {
                 let v = rt(&s, w, 30.0);
-                assert!((v.r + v.t - 1.0).abs() < 1e-6, "preset {i} w {w}: {}+{}", v.r, v.t);
+                // Measured k is small but nonzero in the blue (TiO2 film
+                // k~8e-4 at 400 nm), so R+T sits below 1 by real
+                // absorption, bounded here at 1%.
+                assert!(v.r + v.t <= 1.0 + 1e-9 && v.r + v.t > 0.99,
+                    "preset {i} w {w}: {}+{}", v.r, v.t);
             }
         }
     }
@@ -1488,7 +1627,8 @@ mod tests {
     #[test]
     fn material_indices_physical() {
         assert!((Material::MgF2.index(550.0).re-1.38).abs()<0.01);
-        assert!((Material::Al2O3.index(550.0).re-1.77).abs()<0.02);
+        assert!((Material::Al2O3.index(550.0).re-1.68).abs()<0.03); // measured film
+        assert!((Material::Sapphire.index(550.0).re-1.77).abs()<0.02); // measured crystal
         assert!((Material::CaF2.index(550.0).re-1.43).abs()<0.01);
         assert!(Material::Silver.index(550.0).im>3.0);
         assert!(Material::Gold.index(650.0).re<Material::Gold.index(500.0).re);
@@ -1656,6 +1796,47 @@ mod tests {
         let drifted = deposition_monitor(&s, &tg, 550.0, 0.4, 1.0, 0.5, 7);
         assert!(drifted.max_thickness_error_nm > 0.0);
         assert!(drifted.points.iter().all(|p| p.signal_r >= 0.0 && p.signal_r <= 1.0));
+    }
+    #[test]
+    fn measured_catalogue_large_and_sourced() {
+        assert!(measured_catalogue().len() >= 200,
+            "measured {}", measured_catalogue().len());
+        for m in measured_catalogue() {
+            let (lo, hi) = m.range_nm();
+            assert!(lo >= 180.0 && hi > lo && !m.source.is_empty());
+            assert!(m.index(lo).is_some() && m.index(hi).is_some());
+            assert!(m.index(lo - 1.0).is_none(), "{} extrapolated low", m.key);
+            assert!(m.index(hi + 1.0).is_none(), "{} extrapolated high", m.key);
+            for p in m.data { assert!(p.1 > 0.0 && p.2 >= 0.0); }
+        }
+        assert!(!search_measured("tio2").is_empty());
+        assert!(!search_measured("schott").is_empty());
+        assert!(measured_by_key("TiO2").is_some());
+    }
+    #[test]
+    fn measured_preferred_modelled_fallback() {
+        // TiO2 at 550 nm: measured film data, not the modelled value.
+        match Material::TiO2.index_source(550.0) {
+            IndexSource::Measured(m) => assert_eq!(m.key, "TiO2"),
+            IndexSource::Modelled => panic!("TiO2 should be measured at 550"),
+        }
+        assert!((Material::TiO2.index(550.0).re - 2.35).abs() < 0.05);
+        assert!((Material::TiO2.index(550.0).re
+                 - Material::TiO2.index_modelled(550.0).re).abs() > 0.1);
+        // Tin measured range starts in the IR: visible falls back, IR measured.
+        assert!(matches!(Material::Tin.index_source(550.0), IndexSource::Modelled));
+        assert!(matches!(Material::Tin.index_source(1000.0), IndexSource::Measured(_)));
+        assert!(Material::Tin.source_line(550.0).contains("modelled"));
+        assert!(Material::Bk7.source_line(550.0).contains("refractiveindex.info"));
+        // Most design materials are measured-backed in the visible.
+        let backed = ALL_MATERIALS.iter()
+            .filter(|m| matches!(m.index_source(550.0), IndexSource::Measured(_))).count();
+        assert!(backed >= 45, "measured-backed at 550nm: {backed}/69");
+        // Catalogue entries carry source + range.
+        let cat = material_catalogue();
+        let tio2 = cat.iter().find(|i| i.material == Material::TiO2).unwrap();
+        assert!(tio2.model.contains("measured"), "{}", tio2.model);
+        assert!(tio2.range_nm.0 <= 400.0 && tio2.range_nm.1 >= 1000.0);
     }
     #[test]
     fn import_formats() {

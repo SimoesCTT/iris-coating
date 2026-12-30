@@ -143,12 +143,20 @@ impl eframe::App for IrisApp {
                 self.stack = out; self.status = format!("Operands merit {b:.5} -> {a:.5}");
             }
             ui.separator();
-            ui.colored_label(GOLD, "Material catalogue (69)");
+            ui.colored_label(GOLD, format!("Material catalogue (69 design + {} measured)", measured_catalogue().len()));
             ui.text_edit_singleline(&mut self.catalogue_query);
             egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| {
                 for i in search_catalogue(&self.catalogue_query) {
                     ui.label(format!("{}  n_d={:.3}  {:?}{}", i.material.name(), i.n_d, i.category,
                         if i.substrate {"  [substrate]"} else {""}));
+                    ui.small(&i.model);
+                }
+                if !self.catalogue_query.is_empty() {
+                    for m in search_measured(&self.catalogue_query).iter().take(40) {
+                        let (lo, hi) = m.range_nm();
+                        ui.label(format!("measured: {} ({})", m.key, m.name));
+                        ui.small(format!("{}  {:.0}-{:.0} nm", m.source_line(), lo, hi));
+                    }
                 }
             });
             ui.separator();

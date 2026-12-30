@@ -22,3 +22,15 @@ n_d/Abbe textbook constants; added metals/semiconductors use coarse
 original anchor tables in the style of published values. Model class
 is stated per catalogue entry; verify against measured data for
 production. Import parsers are generic clean-room text parsers.
+
+Iris 3.1 measured data: refractiveindex.info database of optical
+constants (CC0 1.0 Universal Public Domain Dedication; commercial use
+permitted, no permission required). Citation as requested by the
+project: Polyanskiy, M. N. Refractiveindex.info database of optical
+constants, Scientific Data 11, 94 (2024),
+doi:10.1038/s41597-023-02898-2. One default dataset per material for
+256 coating-relevant materials, resampled onto a geometric wavelength
+grid by tools/build_measured.py; each entry in the app keeps its
+source dataset, original literature reference and measured wavelength
+range. Measured data is never extrapolated; outside its range the
+modelled 3.0 catalogue is the stated fallback.

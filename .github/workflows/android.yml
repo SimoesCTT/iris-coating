@@ -55,15 +55,15 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/*.apk dist/iris-coating-3.0.0.apk
+          cp app/build/outputs/apk/release/*.apk dist/iris-coating-3.1.0.apk
           cp target/release/iris dist/iris-linux-x86_64
           cp gui/target/release/iris-gui dist/iris-gui-linux-x86_64
           mkdir -p deb/DEBIAN deb/usr/bin deb/usr/share/applications
           cp target/release/iris deb/usr/bin/iris
           cp gui/target/release/iris-gui deb/usr/bin/iris-gui
-          printf 'Package: iris-coating\nVersion: 3.0.0\nSection: science\nPriority: optional\nArchitecture: amd64\nMaintainer: Americo Simoes <amexsimoes@gmail.com>\nDescription: Iris thin-film optical coating designer (GUI + CLI, offline)\n' > deb/DEBIAN/control
+          printf 'Package: iris-coating\nVersion: 3.1.0\nSection: science\nPriority: optional\nArchitecture: amd64\nMaintainer: Americo Simoes <amexsimoes@gmail.com>\nDescription: Iris thin-film optical coating designer (GUI + CLI, offline)\n' > deb/DEBIAN/control
           printf '[Desktop Entry]\nType=Application\nName=Iris Coating Designer\nExec=iris-gui\nCategories=Science;\n' > deb/usr/share/applications/iris-coating.desktop
-          dpkg-deb --build deb dist/iris-coating_3.0.0_amd64.deb
+          dpkg-deb --build deb dist/iris-coating_3.1.0_amd64.deb
           sha256sum dist/* | tee dist/SHA256SUMS.txt
           ls -lh dist/
       - uses: actions/upload-artifact@v4
@@ -76,7 +76,7 @@ jobs:
         with:
           files: dist/*
           body: |
-            Iris 3.0.0 - thin-film optical coating designer.
-            Transfer-matrix R/T/A spectra, dispersive materials, 69 materials, 28 substrates, 15 designs, seven optimizers, needle synthesis, measured-data fitting, tolerance Monte Carlo. Desktop GUI (egui) + Android app (Kotlin + Rust core, no internet permission) + Linux CLI - same engine, fully offline.
+            Iris 3.1.0 - thin-film optical coating designer.
+            Transfer-matrix R/T/A spectra, dispersive materials, 256 measured materials (refractiveindex.info CC0, source+range per entry), 69-material design catalogue, 28 substrates, 15 designs, seven optimizers, needle synthesis, measured-data fitting, tolerance Monte Carlo. Desktop GUI (egui) + Android app (Kotlin + Rust core, no internet permission) + Linux CLI - same engine, fully offline.
             US$29 download on Payhip (ZIP with GUI + APK + CLI), available immediately after payment. No refunds. Support amexsimoes@gmail.com
-            Design/education tool - verify critical coatings against measured material data before production.
+            Measured data preferred inside its range, modelled fallback outside, never extrapolated. Verify critical coatings against your own deposition data before production.
