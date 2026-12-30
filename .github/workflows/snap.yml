@@ -5,6 +5,13 @@ on:
     paths: ['snap/**', '.github/workflows/snap.yml']
 permissions:
   contents: write
+# A version bump pushed to main and then tagged fires this workflow twice for
+# the same commit. Serialize runs so the duplicate publishes queue instead of
+# racing `gh release upload --clobber` on the same snap-build asset (that race
+# failed run 52736385746 while the tag run succeeded).
+concurrency:
+  group: iris-snap-build
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -30,4 +37,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view snap-build >/dev/null 2>&1 || gh release create snap-build --title "Snap build" --notes "Snap Store build artifact, published by the author."
-          gh release upload snap-build *.snap --clobber
+          # Keep only the current snap on snap-build: drop stale-version assets.
+          current="$(ls *.snap)"
+          gh release view snap-build --json assets --jq '.assets[].name' | while IFS= read -r asset; do
+            case "$asset" in
+              iris-coating_*_amd64.snap)
+                if [ "$asset" != "$current" ]; then gh release delete-asset snap-build "$asset" --yes; fi
+                ;;
+            esac
+          done
+          gh release upload snap-build "$current" --clobber
