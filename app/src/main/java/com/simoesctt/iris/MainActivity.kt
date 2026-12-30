@@ -17,10 +17,13 @@ object RustCore {
 }
 
 object IrisRules {
-    val presets = listOf("MgF2 quarter-wave AR", "Broadband AR (4-layer)",
+    val presets = listOf("MgF2 quarter-wave AR", "Broadband AR (4-layer, needle-designed)",
         "Bragg high reflector (18 layers)", "Dichroic edge filter (15 layers)",
         "50/50 beamsplitter", "Protected silver mirror",
-        "Protected aluminium mirror", "Bare BK7 (reference)")
+        "Protected aluminium mirror", "Bare BK7 (reference)",
+        "Laser line mirror HfO2/SiO2 (22 layers)", "Notch / rugate-style reflector (16 layers)",
+        "Gold mirror (protected)", "ITO transparent conductor", "IR hot mirror ZnS/MgF2 (12 layers)",
+        "Triple-band AR seed (6-layer)", "Apodized Bragg (20 layers)")
     fun args(preset: Int, designNm: Double, angle: Double) =
         "$preset,${designNm.coerceIn(300.0, 1500.0)},${angle.coerceIn(0.0, 75.0)}"
     fun parseData(report: String): List<Triple<Float, Float, Float>> =

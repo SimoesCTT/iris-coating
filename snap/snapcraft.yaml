@@ -1,6 +1,6 @@
 name: iris-coating
 base: core24
-version: '1.0.0'
+version: '2.0.0'
 summary: Thin-film optical coating designer (AR, mirrors, dichroics)
 description: |
   Iris designs optical thin-film coatings offline: antireflection coatings,

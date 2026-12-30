@@ -65,6 +65,24 @@ impl eframe::App for IrisApp {
                 self.stack = out;
                 self.status = format!("Refined: band avg R {:.4}% -> {:.4}%", before * 100.0, after * 100.0);
             }
+            if ui.button("Evolve vs target R=0 (420-680 nm)").clicked() {
+                let tg = Target::band(420.0, 680.0, 41, true, 0.0);
+                let (out, b, a) = evolve_target(&self.stack, &tg, 42, 200);
+                self.stack = out;
+                self.status = format!("Evolved: target RMS {:.4}% -> {:.4}%", b*100.0, a*100.0);
+            }
+            if ui.button("Needle synthesis from this stack").clicked() {
+                let tg = Target::band(420.0, 680.0, 41, true, 0.0);
+                let (out, b, a) = needle_synthesize(&self.stack, &tg,
+                    &[Material::Ta2O5, Material::SiO2, Material::MgF2, Material::Al2O3], 12);
+                self.stack = out;
+                self.status = format!("Needle: target RMS {:.4}% -> {:.4}%", b*100.0, a*100.0);
+            }
+            if ui.button("Copy design (Iris / JSON / Zemax)").clicked() {
+                ui.ctx().copy_text(format!("{}\n{}\n{}", export_design(&self.stack),
+                    export_json(&self.stack), export_zemax_table(&self.stack)));
+                self.status = "Design copied (Iris text + JSON + Zemax table).".into();
+            }
             if ui.button("Monte Carlo yield (200 runs, 1% sigma)").clicked() {
                 let (y, nom) = monte_carlo_yield(&self.stack, 420.0, 680.0, self.angle as f64, 1.0, 2.0, 200, 42);
                 self.status = format!("Yield {:.1}%  (nominal band avg R {:.4}%, spec 2x)", y * 100.0, nom * 100.0);

@@ -13,23 +13,33 @@ available immediately after payment): https://payhip.com/b/zwnBH
 No refunds. Support amexsimoes@gmail.com
 
 ## What it does
-- 8 designs: MgF2 quarter-wave AR, broadband AR, Bragg high reflector,
-  dichroic edge filter, 50/50 beamsplitter, protected silver and
-  aluminium mirrors, bare BK7 reference
-- Dispersive materials: BK7 and fused silica (Sellmeier), MgF2, SiO2,
-  Al2O3, Ta2O5, TiO2, ZnS, silicon, silver, aluminium
-- R / T / A spectra 350-900 nm at any angle, s/p averaged
-- One-click Nelder-Mead refinement of layer thicknesses
+- 15 designs: needle-designed broadband AR, Bragg/apodized/laser-line
+  mirrors, dichroic, notch, true 50/50 beamsplitter, Ag/Al/Au mirrors,
+  ITO, hot mirror, triple-band seed, bare BK7 reference
+- 19 dispersive materials: Sellmeier BK7/fused silica/SiO2/MgF2/
+  Al2O3/CaF2, TiO2 fit, Ta2O5/Nb2O5/HfO2/ZrO2/ZnS/ITO film fits,
+  tabulated n,k for Ag/Al/Au/Cr/Si
+- R / T / A spectra at any angle, s and p separately; ellipsometry
+  Psi/Delta, phase + group delay, reflected chromaticity,
+  wavelength x angle maps, layer sensitivities, both-faces
+  incoherent-substrate part model
+- Target-spectrum merit, multi-start Nelder-Mead, differential
+  evolution, needle synthesis from a bare substrate, design cleaner
 - Monte Carlo manufacturing yield (thickness-error sigma, spec factor)
-- Spectrum CSV export / share; editable layer thicknesses in the GUI
+- CSV / Iris-text / JSON / Zemax-table export; editable GUI layers
 - Fully offline. Android app has no internet permission.
 
 ## Verified numbers (550 nm, normal incidence)
 - Bare BK7: R = 4.24%
-- Broadband AR: R = 0.23% at 550 nm, 0.95% average 420-680 nm
-- Bragg high reflector (18 layers): R = 99.76%
+- Broadband AR (needle-designed by Iris): R = 0.253% at 550 nm,
+  0.168% average 420-680 nm; both faces coated R = 0.504% at 550 nm
+- Bragg high reflector (18 layers): R = 99.744%
+- 50/50 beamsplitter: R = 49.989% at 550 nm
+- Silver mirror R = 94.8%, A = 5.1% at 550 nm
+- Needle synthesis from bare BK7: RMS merit 4.25% -> 0.219%
 - Energy conserved R+T = 100% for lossless stacks (tested)
-- 9/9 Rust engine tests pass
+- 16/16 Rust engine tests pass. See BENCHMARKS.md for the honest
+  TFStudio comparison (where it is still ahead, where Iris wins)
 
 ## CLI
 ```
@@ -37,12 +47,17 @@ iris presets
 iris analyze 1 550 0
 iris csv 2 550 0
 iris refine 1
+iris needle 7 420 680 10
+iris evolve 4 520 580 1 50
+iris ellips 2 550 70
+iris materials
 iris yield 1
 ```
 
 ## Honest limits
-Cauchy approximations for most materials (Sellmeier for BK7/fused
-silica); metal indices are visible-band approximations. Design and
+Sellmeier/tabulated published data for most materials; deposited-film
+indices vary by process (Ta2O5/Nb2O5/HfO2/ZrO2/ZnS/ITO are film fits).
+Design and
 education tool — verify critical coatings against measured material
 data from your deposition system before a production run.
 

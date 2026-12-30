@@ -55,7 +55,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/*.apk dist/iris-coating-1.0.0.apk
+          cp app/build/outputs/apk/release/*.apk dist/iris-coating-2.0.0.apk
           cp target/release/iris dist/iris-linux-x86_64
           cp gui/target/release/iris-gui dist/iris-gui-linux-x86_64
           sha256sum dist/* | tee dist/SHA256SUMS.txt
@@ -70,7 +70,7 @@ jobs:
         with:
           files: dist/*
           body: |
-            Iris 1.0.0 - thin-film optical coating designer.
+            Iris 2.0.0 - thin-film optical coating designer.
             Transfer-matrix R/T/A spectra, dispersive materials, 8 designs (AR, Bragg mirror, dichroic, beamsplitter, metal mirrors), Nelder-Mead refinement, Monte Carlo yield, CSV export. Desktop GUI (egui) + Android app (Kotlin + Rust core, no internet permission) + Linux CLI - same engine, fully offline.
             US$29 download on Payhip (ZIP with GUI + APK + CLI), available immediately after payment. No refunds. Support amexsimoes@gmail.com
             Design/education tool - verify critical coatings against measured material data before production.

@@ -5,25 +5,98 @@ fn main() {
     let num = |i: usize, d: f64| args.get(i).and_then(|v| v.parse().ok()).unwrap_or(d);
     match cmd {
         "presets" => { for (i, n) in PRESET_NAMES.iter().enumerate() { println!("{i}  {n}"); } }
+        "materials" => {
+            println!("material,n_550,k_550,n_400,n_700");
+            for m in ALL_MATERIALS {
+                let a = m.index(550.0);
+                println!("{},{:.4},{:.4},{:.4},{:.4}", m.name(), a.re, a.im,
+                    m.index(400.0).re, m.index(700.0).re);
+            }
+        }
         "analyze" => print!("{}", report(num(2, 1.0) as usize, num(3, 550.0), num(4, 0.0))),
         "csv" => {
             let (_, s) = preset(num(2, 1.0) as usize, num(3, 550.0));
-            println!("wavelength_nm,R_pct,T_pct,A_pct");
+            println!("wavelength_nm,R_pct,T_pct,A_pct,Rs_pct,Rp_pct");
             for (w, v) in spectrum(&s, 350.0, 900.0, 111, num(4, 0.0)) {
-                println!("{w:.0},{:.4},{:.4},{:.4}", v.r * 100.0, v.t * 100.0, v.a * 100.0);
+                let rs = rt_pol_pub(&s, w, num(4, 0.0), Pol::S).r;
+                let rp = rt_pol_pub(&s, w, num(4, 0.0), Pol::P).r;
+                println!("{w:.0},{:.4},{:.4},{:.4},{:.4},{:.4}", v.r*100.0, v.t*100.0, v.a*100.0, rs*100.0, rp*100.0);
             }
         }
         "refine" => {
             let (name, s) = preset(num(2, 1.0) as usize, num(3, 550.0));
             let (out, before, after) = refine(&s, 420.0, 680.0, num(4, 0.0));
-            println!("{name}\nBand avg R: {:.4}% -> {:.4}%\n{}", before * 100.0, after * 100.0, stack_table(&out));
+            println!("{name}\nBand avg R: {:.4}% -> {:.4}%\n{}", before*100.0, after*100.0, stack_table(&out));
+        }
+        "target" => { // iris target preset from to want_r(1/0) value_pct
+            let (name, s) = preset(num(2, 1.0) as usize, 550.0);
+            let tg = Target::band(num(3,420.0), num(4,680.0), 41, num(5,1.0)>0.5, num(6,0.0)/100.0);
+            let (out, b, a) = refine_target(&s, &tg);
+            println!("{name}\nTarget RMS merit: {:.4}% -> {:.4}%\n{}", b*100.0, a*100.0, stack_table(&out));
+        }
+        "evolve" => {
+            let (name, s) = preset(num(2, 1.0) as usize, 550.0);
+            let tg = Target::band(num(3,420.0), num(4,680.0), 41, num(5,1.0)>0.5, num(6,0.0)/100.0);
+            let (out, b, a) = evolve_target(&s, &tg, 42, 250);
+            println!("{name}\nDE+NM target RMS merit: {:.4}% -> {:.4}%\n{}", b*100.0, a*100.0, stack_table(&out));
+        }
+        "needle" => { // synthesize AR from bare BK7 (or preset seed)
+            let seed = if args.get(2).is_some() { preset(num(2,7.0) as usize, 550.0).1 }
+                else { preset(7, 550.0).1 };
+            let tg = Target::band(num(3,420.0), num(4,680.0), 41, true, 0.0);
+            let (out, b, a) = needle_synthesize(&seed, &tg,
+                &[Material::Ta2O5, Material::SiO2, Material::MgF2, Material::Al2O3],
+                num(5,10.0) as usize);
+            println!("Needle synthesis\nTarget RMS merit: {:.4}% -> {:.4}%\n{}", b*100.0, a*100.0, stack_table(&out));
+            print!("{}", export_design(&out));
+        }
+        "ellips" => {
+            let (name, s) = preset(num(2, 1.0) as usize, num(3, 550.0));
+            println!("{name}\nwavelength_nm,Psi_deg,Delta_deg,phase_deg,group_delay_fs");
+            for i in 0..=20 { let w = 350.0 + 27.5*i as f64;
+                let (psi, d) = ellipsometry(&s, w, num(4,70.0));
+                let (ph, gd) = phase_group_delay(&s, w, num(4,70.0), Pol::P);
+                println!("{w:.0},{psi:.3},{d:.3},{ph:.3},{gd:.3}");
+            }
+        }
+        "angle" => {
+            let (_, s) = preset(num(2, 2.0) as usize, num(3, 550.0));
+            let angles: Vec<f64> = (0..=8).map(|i| i as f64*10.0).collect();
+            println!("wavelength_nm,{}", angles.iter().map(|a| format!("R_{a:.0}deg_pct")).collect::<Vec<_>>().join(","));
+            for (i, row) in angle_map(&s, 350.0, 900.0, 56, &angles).iter().enumerate() {
+                println!("{:.0},{}", 350.0+10.0*i as f64,
+                    row.iter().map(|r| format!("{:.3}", r*100.0)).collect::<Vec<_>>().join(","));
+            }
+        }
+        "sensitivity" => {
+            let (name, s) = preset(num(2, 1.0) as usize, 550.0);
+            let tg = Target::band(420.0, 680.0, 27, true, 0.0);
+            println!("{name}\nlayer,material,thickness_nm,dMerit_per_nm_pct");
+            for (i, d) in sensitivities(&s, &tg).iter().enumerate() {
+                println!("{},{},{:.2},{:.5}", i+1, s.layers[i].material.name(), s.layers[i].thickness_nm, d*100.0);
+            }
+        }
+        "bothfaces" => {
+            let (name, s) = preset(num(2, 0.0) as usize, num(3, 550.0));
+            let v = rt_both_faces(&s, &s.layers.clone(), num(3,550.0), num(4,0.0));
+            println!("{name} on both faces (incoherent substrate)\nR = {:.3}%  T = {:.3}%  A = {:.3}%",
+                v.r*100.0, v.t*100.0, v.a*100.0);
+        }
+        "export" => {
+            let (_, s) = preset(num(2, 1.0) as usize, num(3, 550.0));
+            match args.get(4).map(|x| x.as_str()) {
+                Some("json") => println!("{}", export_json(&s)),
+                Some("zemax") => print!("{}", export_zemax_table(&s)),
+                _ => print!("{}", export_design(&s)),
+            }
         }
         "yield" => {
             let (name, s) = preset(num(2, 1.0) as usize, num(3, 550.0));
             let (y, nom) = monte_carlo_yield(&s, 420.0, 680.0, 0.0, num(4, 1.0), 2.0, 200, 42);
-            println!("{name}\nNominal band avg R = {:.4}%\nMonte Carlo yield (1% sigma, spec 2x nominal): {:.1}% of 200 runs", nom * 100.0, y * 100.0);
+            println!("{name}\nNominal band avg R = {:.4}%\nMonte Carlo yield (sigma {}%, spec 2x nominal): {:.1}% of 200 runs",
+                nom*100.0, num(4,1.0), y*100.0);
         }
         "version" => println!("{}", version()),
-        _ => println!("Iris - thin-film optical coating designer\nUsage:\n  iris presets\n  iris analyze [preset] [design_nm] [angle_deg]\n  iris csv [preset] [design_nm] [angle_deg]\n  iris refine [preset] [design_nm] [angle_deg]\n  iris yield [preset] [design_nm] [sigma_pct]\nDesktop GUI and Android app included in the Iris download. US$29, no refunds. Support amexsimoes@gmail.com"),
+        _ => println!("Iris 2.0 - thin-film optical coating designer\nUsage:\n  iris presets | materials\n  iris analyze [preset] [design_nm] [angle]\n  iris csv [preset] [design_nm] [angle]\n  iris refine|evolve [preset] [from_nm] [to_nm] [want_r 1/0] [value_pct]\n  iris target [preset] [from_nm] [to_nm] [want_r] [value_pct]\n  iris needle [seed_preset] [from_nm] [to_nm] [max_layers]\n  iris ellips [preset] [design_nm] [angle]   iris angle [preset] [design_nm]\n  iris sensitivity [preset]   iris bothfaces [preset] [nm] [angle]\n  iris export [preset] [design_nm] [iris|json|zemax]\n  iris yield [preset] [design_nm] [sigma_pct]\nDesktop GUI and Android app included. US$29, no refunds. Support amexsimoes@gmail.com"),
     }
 }
